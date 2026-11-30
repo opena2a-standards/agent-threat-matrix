@@ -2,7 +2,9 @@
 
 README.md said scripts/validate_matrix.py "runs in CI" and the v1.2.0 CHANGELOG entry said
 it was wired into the readme-claims CI job, while no workflow under .github/workflows ran
-it. Each paragraph or list item that mentions CI is read with the scripts it names.
+it. Each paragraph or list item that mentions CI is read with the scripts it names, and the
+readme-claims job's validate_matrix.py step is pinned as tests/test_atm04.py pins the
+canonical-class step.
 """
 
 import re
@@ -60,3 +62,35 @@ def test_blocks_split_list_items_and_skip_fences():
     text = ("Intro line\nwraps here.\n\n- one\n  continued\n- two\n\n```sh\n# CI scripts/x.py\n```\nlast\n")
     assert list(blocks(text)) == [(1, "Intro line wraps here."), (4, "- one continued"),
                                   (6, "- two"), (11, "last")]
+
+
+def _readme_claims_job() -> str:
+    wf = (ROOT / ".github" / "workflows" / "claims.yml").read_text(encoding="utf-8")
+    return wf.split("readme-claims:", 1)[1].split("live-api-drift:", 1)[0]
+
+
+def _step_lines(job: str, script: str) -> list[str]:
+    """The step block that runs script: its lines up to the next step or job."""
+    lines = job.splitlines()
+    start = next(i for i, l in enumerate(lines) if f"scripts/{script}" in l and "run:" in l)
+    while not lines[start].lstrip().startswith("- "):
+        start -= 1
+    block = [lines[start]]
+    for line in lines[start + 1:]:
+        if line.lstrip().startswith("- ") or line.strip().endswith(":") and not line.startswith(" " * 8):
+            break
+        block.append(line)
+    return block
+
+
+def test_readme_claims_job_runs_validate_matrix():
+    """The readme-claims job runs scripts/validate_matrix.py in a named step whose verdict stands."""
+    job = _readme_claims_job()
+    assert re.search(r"run: python3 scripts/validate_matrix\.py\s*$", job, re.M), \
+        "readme-claims job has no step running python3 scripts/validate_matrix.py"
+    block = _step_lines(job, "validate_matrix.py")
+    assert re.match(r"\s*- name: .+", block[0]), "the step carries a name like its siblings"
+    run_lines = [l for l in block if "run:" in l]
+    assert len(run_lines) == 1
+    assert run_lines[0].split("run:", 1)[1].strip() == "python3 scripts/validate_matrix.py"
+    assert not any(re.match(r"\s*(if|continue-on-error):", l) for l in block)
