@@ -37,6 +37,8 @@ The tactics, in kill chain order:
 
 The live API at `https://api.oa2a.org/api/v1/threat-matrix` still labels the matrix 1.1 while this repository is at 1.2; the technique and tactic counts agree.
 
+In that API's response, each technique's `attackClass` holds its family, such as `RAG-POISON`, and there is no `family` field; the canonical class is not served. Tell the two shapes apart by the `family` field, not by the version: where a technique has no `family`, read `attackClass` as its family and take its canonical class from `matrix.json` by technique id.
+
 ## Who this is for
 
 - **Security leaders and CISOs**: what can go wrong with an agent you ship, and how to compare one vendor's detection claim with another's.

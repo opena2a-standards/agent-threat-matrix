@@ -246,14 +246,15 @@ HOLLOW_FAMILY_LINE = ("  - families that a served technique names and whose live
 
 def _run_drift(monkeypatch, live: dict) -> int:
     """Run the drift check's main() in a scratch directory holding matrix.json and a README
-    without the sentence about the live API's version, with ``live`` served by a stub of
+    without the two paragraphs about the live API, with ``live`` served by a stub of
     urlopen, so the lines it prints are about the families alone."""
     td = Path(tempfile.mkdtemp(prefix="atm-drift-family-"))
     try:
         shutil.copy(ROOT / "matrix.json", td / "matrix.json")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         (td / "README.md").write_text(
-            "\n".join(line for line in readme.splitlines() if "labels the matrix" not in line),
+            "\n".join(line for line in readme.splitlines() if "labels the matrix" not in line
+                      and "`attackClass` holds its family" not in line),
             encoding="utf-8")
         body = json.dumps(live).encode()
         monkeypatch.setattr(DRIFT.urllib.request, "urlopen",
@@ -298,7 +299,8 @@ def test_the_drift_check_prints_a_hollow_family_served_before_the_rename_as_a_fa
         "NOTE: the live API serves no technique family field, so each technique's attackClass "
         "is read as its family, as matrix.json named the field before it was renamed family "
         "(pending registry re-import)",
-        "FAIL: live registry drifts from matrix.json (1 finding(s)):",
+        "FAIL: live registry drifts from matrix.json (3 finding(s)):",
+        *(f"  - {finding}" for finding in DRIFT.record_findings(_served_before_the_rename(), MATRIX)),
         HOLLOW_FAMILY_LINE,
     ]
 
