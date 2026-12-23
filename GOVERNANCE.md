@@ -231,10 +231,12 @@ The registry at `https://api.oa2a.org/api/v1/threat-matrix` serves the matrix, a
 release is complete only when the registry serves the `matrix.json` of this repository's
 `main` branch and `python3 scripts/check_live_api_drift.py` passes. The workflow in
 `.github/workflows/claims.yml` runs that check on each push to `main`, on each pull request
-and once a day. On a pull request, a repository version newer than the live one is
-reported, not failed; after the merge, the push and the daily runs fail until the registry
-serves the new version. That red run is the gap between a version step here and the
-registry's import of it, and the maintainers of record own closing it. The import is an
+and once a day. It compares the version, the counts and, for each technique id, the family,
+the canonical attack class, the evidence tier, the lab validation, the checks and the
+controls. On a pull request, a repository version newer than the live one and a technique
+field that differs are reported, not failed; after the merge, the push and the daily runs
+fail until the registry serves the new version and fields. That red run is the gap between
+a change here and the registry's import of it, and the maintainers of record own closing it. The import is an
 operation on the registry, not a change to this repository.
 
 ## Checking this page

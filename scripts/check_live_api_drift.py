@@ -10,14 +10,19 @@ compares the metadata and counts that have actually drifted before:
 - created: the API served the request date as the creation date.
 - counts: registry-side migrations once added families, the entries of the top-level
   attackClasses, without memberships.
+- records: the API served all 61 techniques without ``family`` and with the family in
+  ``attackClass``, under the same ids and counts. Each technique is compared by id on
+  its family, canonical class, evidence tier, lab validation, checks and controls.
 - README.md: the sentence stating which version the live API labels the matrix
   with, which version this repository is at, and that the counts agree. It is a
   measurement of this same payload, so it is held to it, and it fails once the
-  registry catches up until the sentence is removed.
+  registry catches up until the sentence is removed. The README sentence stating that
+  the served attackClass holds the family is held to the payload in the same way.
 
 Read-only over the public endpoint, so it carries no secret. It compares
-spec-owned metadata and counts only — content fields the registry legitimately
-enriches at runtime (threat status, prevalence, evidence) are out of scope.
+spec-owned metadata, counts and technique fields only — content fields the registry
+legitimately enriches at runtime (threat status, prevalence, evidence entries) are out
+of scope.
 """
 
 import json
@@ -32,6 +37,11 @@ LIVE_CLAIM = "labels the matrix"
 LIVE_VERSION = re.compile(r"labels the matrix (\d+(?:\.\d+)*)")
 REPO_VERSION = re.compile(r"this repository is at (\d+(?:\.\d+)*)")
 COUNTS_CLAIM = "the technique and tactic counts agree"
+CLASS_CLAIM = "each technique's `attackClass` holds its family"
+
+# The technique fields the registry imports from matrix.json and does not enrich.
+RECORD_FIELDS = ("family", "attackClass", "evidenceTier", "dvaaValidation", "hmaChecks",
+                 "oasbControls")
 
 
 def _version_tuple(value) -> tuple:
@@ -42,14 +52,66 @@ def _version_tuple(value) -> tuple:
         return ()
 
 
+def _by_id(matrix: dict) -> dict:
+    return {t.get("id"): t for t in matrix.get("techniques") or []}
+
+
+def serves_family_as_attack_class(live: dict, spec: dict) -> bool:
+    """True when no served technique carries ``family`` and each one's ``attackClass`` is
+    the family matrix.json gives the technique of that id."""
+    served, known = _by_id(live), _by_id(spec)
+    return bool(served) and all(
+        "family" not in t and tid in known and t.get("attackClass") == known[tid]["family"]
+        for tid, t in served.items()
+    )
+
+
+def id_findings(live: dict, spec: dict) -> list:
+    """Findings for the technique ids that only one side holds."""
+    served, known = set(_by_id(live)), set(_by_id(spec))
+    return [
+        f"technique ids only in {where}: {', '.join(sorted(map(str, ids)))}"
+        for where, ids in (("the live API", served - known), ("matrix.json", known - served))
+        if ids
+    ]
+
+
+def record_findings(live: dict, spec: dict) -> list:
+    """One finding for each field of RECORD_FIELDS on which a technique both sides hold
+    differs, naming every such technique and showing the first one's two values."""
+    served, known = _by_id(live), _by_id(spec)
+    shared = [tid for tid in known if tid in served]
+    findings = []
+    for field in RECORD_FIELDS:
+        differ = [tid for tid in shared
+                  if field not in served[tid] or served[tid][field] != known[tid].get(field)]
+        if not differ:
+            continue
+        first = differ[0]
+        value = repr(served[first][field]) if field in served[first] else f"no {field}"
+        findings.append(
+            f"{field} differs on {len(differ)} of {len(shared)} techniques, such as {first}: "
+            f"live API serves {value}, matrix.json says {known[first].get(field)!r} "
+            f"({', '.join(differ)})"
+        )
+    return findings
+
+
 def readme_findings(readme: str, live: dict, spec: dict) -> list:
-    """Findings for each README line that states the live API's matrix version."""
+    """Findings for each README line that states the live API's matrix version, or that the
+    ``attackClass`` it serves holds the family."""
     findings = []
     live_version, spec_version = live.get("version"), spec.get("version")
     for n, line in enumerate(readme.splitlines(), 1):
+        where = f"README.md:{n}"
+        if CLASS_CLAIM in line and not serves_family_as_attack_class(live, spec):
+            findings.append(
+                f"{where} says the live API serves the family as attackClass and no family "
+                "field, which is not so for every technique it serves, so correct or remove "
+                "the paragraph"
+            )
         if LIVE_CLAIM not in line:
             continue
-        where = f"README.md:{n}"
         stated = LIVE_VERSION.search(line)
         if not stated:
             findings.append(
@@ -149,6 +211,17 @@ def main() -> int:
         n_live, n_spec = len(live.get(coll) or []), len(spec.get(coll) or [])
         if n_live != n_spec:
             failures.append(f"{label}: live API has {n_live}, matrix.json has {n_spec}")
+
+    failures.extend(id_findings(live, spec))
+
+    # A pull request that changes a technique is ahead of the registry until the import
+    # after the merge, so there a differing field is reported, not failed. Push and
+    # scheduled runs fail on it.
+    differing = record_findings(live, spec)
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        notes.extend(f"{finding} (pending registry re-import)" for finding in differing)
+    else:
+        failures.extend(differing)
 
     hollow, note = hollow_classes(live)
     if note:
