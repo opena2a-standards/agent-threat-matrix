@@ -2099,6 +2099,14 @@ def test_the_html_block_quoted_reading_reads_a_long_line_in_linear_time(start, p
 # definition line, as its "[" stands after the item or quote marker: holding four such
 # labels, the line was read with all of them removed and with none only, and passed with
 # exit 0. A definition in a list item or block quote now stands on a definition line.
+# With the label x d defined over two block quote lines, as "> [x" followed by
+# "> d]: https://example.org", or over two lines of a list item there, as "> - [x" followed
+# by ">   d]: https://example.org", CommonMark shows "[DV][x d]AA" as "DVAA", and so it
+# shows "[DV][x]AA" with x defined as "> [x" followed by "> ]: https://example.org": the
+# label was read with the second line's block quote marker in it, as "x > d" or "x >", so
+# the page defined no label the line held, and the line passed with exit 0. A label's
+# later lines are now read without the markers of the block quotes and list items its
+# first line stands in.
 DEFINITION = "[d]: https://example.org"
 FOUR_DEFINITIONS = ("[t]: https://example.org\n[a]: https://example.org\n"
                     "[b]: https://example.org\n\n```\n[DV]: https://example.org\n```")
@@ -2128,6 +2136,12 @@ LABEL_LINES = [
      "[x][DV](u)[A][t]A [y][a] [z][b]", LIST_ITEM_DEFINITIONS),
     ("four labels the page defines, three in a block quote and one only in a fenced code block",
      "[x][DV](u)[A][t]A [y][a] [z][b]", QUOTE_DEFINITIONS),
+    ("label the page defines over two block quote lines", "[DV][x d]AA",
+     "> [x\n> d]: https://example.org"),
+    ("label the page defines over two lines of a list item in a block quote", "[DV][x d]AA",
+     "> - [x\n>   d]: https://example.org"),
+    ("label the page defines with a block quote marker before its closing bracket",
+     "[DV][x]AA", "> [x\n> ]: https://example.org"),
 ]
 
 
@@ -2642,11 +2656,38 @@ def test_a_link_label_reads_as_stated(text, labels, form):
 # What a page defines: each label, read as a link label is, that a "[" no backslash escapes
 # opens and ":" directly follows, wherever it stands, also across a line break or in a
 # fenced code block, where CommonMark reads no definition; a blank label defines nothing.
+# A label that runs over a line break is read without the markers, on each line after its
+# first, of those of the block quotes and list items open after the first that the line
+# holds, outermost first up to the first it does not hold, as CommonMark reads the later
+# lines of a paragraph: a ">" that no open block quote accounts for, or that stands four
+# spaces or more in, stays in the label.
 DEFINITIONS = [
     ("definition", "[DVAA]: https://example.org", {"dvaa"}),
     ("indented definition with a title", '   [ D  v ]: <https://example.org> "t"', {"d v"}),
     ("escaped bracket in the label", "[a\\]b]: x", {"a\\]b"}),
     ("label across a line break", "[a\nb]: x", {"a b"}),
+    ("label continued on the next block quote line", "> [x\n> d]: x", {"x d"}),
+    ("label continued on the next line of a list item in a block quote",
+     "> - [x\n>   d]: x", {"x d"}),
+    ("label that only a block quote marker continues", "> [x\n> ]: x", {"x"}),
+    ("blank label over two block quote lines", "> [\n> ]: x", set()),
+    ("label continued on a line without its block quote marker", "> [x\nd]: x", {"x d"}),
+    ("label continued on a line with the outer block quote marker only",
+     "> > [x\n> d\n> > e]: x", {"x d e"}),
+    ("label continued on the next line of a block quote in a list item",
+     "10. > [x\n    > d]: x", {"x d"}),
+    ("label continued after a block quote marker with no space", ">[x\n>d]: x", {"x d"}),
+    ("label continued after a block quote marker and a tab", ">\t[x\n>\td]: x", {"x d"}),
+    ("label continued on two block quote lines", "> [x\n> d\n> e]: x", {"x d e"}),
+    ("two labels continued on block quote lines", "> [x\n> d]: x [y\n> z]: x",
+     {"x d", "y z"}),
+    ("> on the line after a label's first line outside a block quote", "[x\n> d]: x",
+     {"x > d"}),
+    ("second > on the line after a label's first line in one block quote",
+     "> [x\n> > d]: x", {"x > d"}),
+    ("> four spaces into the next block quote line", "> [x\n>     > d]: x", {"x > d"}),
+    ("> after a tab on the next line", "> [x\n\t> d]: x", {"x > d"}),
+    ("> inside a label on one line", "> [x > d]: x", {"x > d"}),
     ("definition-like line in a fenced code block", "```\n[DV]: x\n```", {"dv"}),
     ("escaped opening bracket", "\\[DV]: x", set()),
     ("escaped backslash before the opening bracket", "\\\\[DV]: x", {"dv"}),
@@ -2747,6 +2788,11 @@ UNSURE_DEFINITIONS = [
     ("run of two backticks", "``\n[t]: x\n``", set()),
     ("label across a line break", "[a\nb]: x", set()),
     ("label across a line break after other text", "x [a\nb]: x", {"a b"}),
+    ("label continued on the next block quote line", "> [a\n> b]: x", set()),
+    ("label continued on the next block quote line after other text", "> x [a\n> b]: x",
+     {"a b"}),
+    ("label continued on the next block quote line, defined on a definition line too",
+     "> x [a\n> b]: x\n\n[a b]: x", set()),
     ("escaped opening bracket", "\\[t]: x", set()),
     ("label followed by a space", "[t] : x", set()),
 ]
@@ -3060,41 +3106,109 @@ def stated_label_key(label):
     return " ".join(words)
 
 
-def stated_defined_labels(text):
-    """The labels page `text` defines as README states: each label that a "[" no backslash
-    escapes, one with an even run of backslashes before it, opens and ":" follows."""
-    keys = set()
+def stated_tab_columns(raw):
+    """Line `raw` with each tab read as the spaces up to the next column that is a multiple
+    of four, and for each of its columns the offset in `raw` it comes from."""
+    line, origin = "", []
+    for i, c in enumerate(raw):
+        width = 4 - len(line) % 4 if c == "\t" else 1
+        line += " " * width if c == "\t" else c
+        origin += [i] * width
+    return line, origin
+
+
+def stated_markers_end(raw, held_open):
+    """The offset in line `raw` where the markers end of those of the block quotes and list
+    items `held_open`, outermost first, that the line holds, up to the first it does not
+    hold: a block quote where it has, after at most three spaces, a ">", which ends with
+    the space after it if one follows, and a list item where it is indented to the item's
+    text. A tab that a marker or an indent ends inside is kept."""
+    line, origin = stated_tab_columns(raw)
+    origin.append(len(raw))
+    end = len(line)
+    while end and line[end - 1] == " ":
+        end -= 1
+    pos = 0
+    for kind in held_open:
+        first = pos
+        while first < end and line[first] == " ":
+            first += 1
+        if first >= end:
+            break
+        if kind == "quote":
+            if first - pos > 3 or line[first] != ">":
+                break
+            pos = first + 1
+            if line[pos:pos + 1] == " ":
+                pos += 1
+        elif first - pos >= kind:
+            pos += kind
+        else:
+            break
+    return origin[pos]
+
+
+def stated_label(text, start, end, opened):
+    """The link label between the "[" at text[start] and the "]" at text[end - 1] as README
+    states one that runs over a line break is read: each line after its first without the
+    markers of the block quotes and list items open after the first, `opened` holding
+    those open after each line of the page, that the line holds."""
+    lines = text.split("\n")
+    first = text.count("\n", 0, start)
+    pieces = text[start + 1:end - 1].split("\n")
+    for k in range(1, len(pieces)):
+        pieces[k] = pieces[k][stated_markers_end(lines[first + k], opened[first]):]
+    return "\n".join(pieces)
+
+
+def stated_definitions(text):
+    """(start, key) for each definition-like text of page `text` as README states: each
+    label that a "[" no backslash escapes, one with an even run of backslashes before it,
+    opens and ":" follows, with the label as `stated_label` reads it."""
+    opened = stated_definition_lines(text)[1]
     for start, c in enumerate(text):
         run = 0
         while c == "[" and run < start and text[start - 1 - run] == "\\":
             run += 1
         end = stated_label_end(text, start) if c == "[" and not run % 2 else None
-        if end is not None and text[end:end + 1] == ":" and stated_label_key(
-                text[start + 1:end - 1]):
-            keys.add(stated_label_key(text[start + 1:end - 1]))
-    return keys
+        if end is not None and text[end:end + 1] == ":":
+            key = stated_label_key(stated_label(text, start, end, opened))
+            if key:
+                yield start, key
+
+
+def stated_defined_labels(text):
+    """The labels page `text` defines as README states: the label of each definition-like
+    text `stated_definitions` finds."""
+    return {key for _, key in stated_definitions(text)}
 
 
 def stated_unsure_labels(text):
     """The labels page `text` defines on no definition line as README states: those of
     `stated_defined_labels` whose every definition-like text has its "[" anywhere but at
     the start of a line, or of the text of the block quotes and list items that hold the
-    line, after at most three spaces, outside a fenced code block, the page read line by
-    line with a count of each run rather than the checker's patterns."""
+    line, after at most three spaces, outside a fenced code block."""
+    starts = stated_definition_lines(text)[0]
+    sure, keys = set(), set()
+    for start, key in stated_definitions(text):
+        (sure if start in starts else keys).add(key)
+    return keys - sure
+
+
+def stated_definition_lines(text):
+    """(starts, opened) for page `text` as README states the definition line rule: the
+    offset of each "[" that stands on a definition line, and for each line the block quotes
+    and list items open after it, outermost first, the page read line by line with a count
+    of each run rather than the checker's patterns."""
     starts = set()
+    opened = []
     held_open = []  # the open block quotes and list items, outermost first
     fence = None  # the character and length of the run that opened the open block, and
     # how many block quotes and list items hold it
     lone_marker = False  # the last list item opened holds only the line of its marker
     offset = 0
     for raw in text.split("\n"):
-        # The line with each tab read as the spaces up to the next column that is a
-        # multiple of four, and for each of its columns the offset in `raw` it comes from.
-        line, origin = "", []
-        for i, c in enumerate(raw):
-            width = 4 - len(line) % 4 if c == "\t" else 1
-            line += " " * width if c == "\t" else c
-            origin += [i] * width
+        line, origin = stated_tab_columns(raw)
         end = len(line)
         while end and line[end - 1] == " ":
             end -= 1
@@ -3137,6 +3251,7 @@ def stated_unsure_labels(text):
             if first - pos <= 3 and run >= fence[1] and first + run >= end:
                 fence = None
             offset += len(raw) + 1
+            opened.append(list(held_open))
             continue
         while first < end and first - pos <= 3:
             mark = line[first]
@@ -3180,16 +3295,8 @@ def stated_unsure_labels(text):
             elif line[first] == "[":
                 starts.add(offset + origin[first])
         offset += len(raw) + 1
-    sure, keys = set(), set()
-    for start, c in enumerate(text):
-        run = 0
-        while c == "[" and run < start and text[start - 1 - run] == "\\":
-            run += 1
-        end = stated_label_end(text, start) if c == "[" and not run % 2 else None
-        if end is not None and text[end:end + 1] == ":" and stated_label_key(
-                text[start + 1:end - 1]):
-            (sure if start in starts else keys).add(stated_label_key(text[start + 1:end - 1]))
-    return keys - sure
+        opened.append(list(held_open))
+    return starts, opened
 
 
 def stated_name_form(checker, line, any_space=True, labels=None, html_block=False,
@@ -3642,6 +3749,39 @@ def test_the_stated_definition_line_rule_reads_every_generated_page_as_the_check
         assert unsure <= checker.defined_labels(page), ascii(page)
 
 
+# Pieces of pages that define a label over a line break far more often than the pages
+# above do: a "[", a "]" with the colon after it, line breaks alone and followed by a block
+# quote marker or an indent, block quote and list item markers, spaces, a tab, a run that
+# opens a fenced code block, a backslash and letters, and the first and later lines of
+# labels in a block quote and in a list item.
+CONTINUED_LABEL_PIECES = [
+    "[", "]: x", "]: x", "\n", "\n> ", "\n> ", "\n>", "\n  ", "\n    ", ">", "> ", "- ",
+    "10. ", " ", "   ", "    ", "\t", "```", "\\", "x", "d", "]", "> [x", "> - [x", "> > [",
+    "- > [x", "\n> d", "\n>   d", "\n  > ",
+]
+CONTINUED_LABEL_PAGES = 100_000
+
+
+def test_the_stated_reading_of_a_continued_label_reads_every_generated_page_as_the_checker_does():
+    # A label that runs over a line break is read without the markers its later lines hold
+    # of the block quotes and list items its first line stands in, which the checker reads
+    # with QUOTE_MARKER and its own scan of the page. At least 2,000 of the pages must
+    # define a label that differs from the text between its brackets as written, so the
+    # comparison keeps meeting markers that are dropped.
+    checker = load_checker()
+    rng = random.Random(173)
+    dropped = 0
+    for _ in range(CONTINUED_LABEL_PAGES):
+        page = "".join(rng.choice(CONTINUED_LABEL_PIECES) for _ in range(rng.randint(1, 16)))
+        defined = checker.defined_labels(page)
+        assert defined == stated_defined_labels(page), ascii(page)
+        assert checker.unsure_labels(page) == stated_unsure_labels(page), ascii(page)
+        dropped += any(
+            checker.label_key(page[start + 1:checker.label_end(page, start) - 1]) != key
+            for start, key in checker.definitions(page))
+    assert dropped >= 2000, dropped
+
+
 # Pieces of lines that hold a tag with a quote after its name far more often than the lines
 # above do: a tag name followed by a space, a tab, "/" or U+00A0, the quotes, "=", "<" and
 # ">", "DV" and "AA", and the characters that decide where code spans and link spans end.
@@ -4034,6 +4174,31 @@ def test_definition_lines_are_read_in_linear_time(page, unsure):
     got = read_in_subquadratic_time(lambda n: functools.partial(checker.unsure_labels, page(n)),
                                     LABEL_RUNS)
     assert got == frozenset(unsure)
+
+
+# Each page and the label it defines are given as functions of the page's number of runs,
+# counted here at LABEL_RUNS.
+@pytest.mark.parametrize("page,label", [
+    # 100,000 labels, each over two block quote lines, 1,300,000 characters.
+    (lambda n: "> [x\n> d]: x\n" * n, lambda n: "x d"),
+    # A label over 100,002 block quote lines, 400,012 characters.
+    (lambda n: "> [x\n" + "> d\n" * n + "> e]: x", lambda n: "x " + "d " * n + "e"),
+    # A label in 50,000 nested block quotes, each of its 50,000 later lines holding the
+    # first, 200,006 characters.
+    (lambda n: ">" * (n // 2) + "[x" + "\n>d" * (n // 2) + "]: x",
+     lambda n: "x" + " d" * (n // 2)),
+    # A label in 100,000 nested list items over 50,000 blank lines, 250,007 characters.
+    (lambda n: "- * " * (n // 2) + "[x" + "\n" * (n // 2) + "d]: x", lambda n: "x d"),
+], ids=["labels over two block quote lines", "a label over block quote lines",
+        "a label in nested block quotes", "a label in nested list items over blank lines"])
+def test_labels_continued_over_lines_are_read_in_linear_time(page, label):
+    # The page is read once more for the labels that run over a line break, the open block
+    # quotes and list items copied only at a line holding the "[" of one, and each later
+    # line of a label is read up to the first of them it does not hold.
+    checker = load_checker()
+    got = read_in_subquadratic_time(lambda n: functools.partial(checker.defined_labels, page(n)),
+                                    LABEL_RUNS)
+    assert got == frozenset({label(LABEL_RUNS)})
 
 
 def test_a_mark_after_markup_or_written_as_a_reference_is_put_apart():
