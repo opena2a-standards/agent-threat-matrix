@@ -181,7 +181,16 @@ otherwise the ] stays, and the [ and what
 follows it are read on. A page defines a label where, once such characters are removed, it
 holds a [ that no \\ escapes followed by that label and ]:, two labels being the same when
 they are after Unicode case folding, with white space at either end removed and each run
-of white space inside read as one space. A page holding a definition-like text that
+of white space inside read as one space. A label that runs over a line break is read, on
+each line after its first, from where the markers end of those of the block quotes and
+list items open after its first line that the line holds, outermost first up to the first
+it does not hold, as the definition line rule below reads them and as CommonMark reads the
+later lines of a paragraph: "> [x" followed by "> d]: x" defines the label x d, as do
+"> - [x" followed by ">   d]: x" and "> > [x" followed by "> d]: x", while "[x" followed
+by "> d]: x", where no block quote holds the first line, keeps the >. No paragraph is read
+here either: a label whose first line continues a paragraph without the marker of a block
+quote that holds the paragraph keeps that marker on its later lines, where CommonMark
+drops it. A page holding a definition-like text that
 CommonMark does not read as a definition, such as one in a fenced code block, defines the
 label here too. Where a ] is so directly followed by a [, the line is also read with no
 label removed and, where two or three labels the page defines stand directly after a ] on
@@ -1081,9 +1090,15 @@ def definitions(text):
     """(start, key) for each definition-like text page `text` holds: each label, as
     `label_end` reads one, that a "[" no backslash escapes opens at offset `start` and ":"
     directly follows, `key` being the label as `label_key` gives it, such as "dvaa" in
-    "[DVAA]: https://example.org". A blank label defines nothing. Each "[" scans only up to
-    the first "[" or "]" after it that no backslash escapes, and a label found is passed
-    over whole, so a page is read in linear time."""
+    "[DVAA]: https://example.org". A blank label defines nothing. A label that runs over a
+    line break is read as `continued_labels` gives it, each line after its first without
+    the markers of the block quotes and list items of its first line that the line holds,
+    as CommonMark reads a paragraph's later lines: "> [x" followed by "> d]: x" defines
+    "x d", not "x > d". Each "[" scans only up to the first "[" or "]" after it that no
+    backslash escapes, and a label found is passed over whole, so a page is read in linear
+    time."""
+    found = []
+    broken = []
     i = 0
     while i < len(text):
         c = text[i]
@@ -1093,12 +1108,18 @@ def definitions(text):
         if c == "[":
             end = label_end(text, i)
             if end is not None:
-                key = label_key(text[i + 1:end - 1])
-                if key and text[end:end + 1] == ":":
-                    yield i, key
+                if text[end:end + 1] == ":":
+                    found.append((i, end))
+                    if text.find("\n", i, end) >= 0:
+                        broken.append((i, end))
                 i = end
                 continue
         i += 1
+    labels = continued_labels(text, broken) if broken else {}
+    for start, end in found:
+        key = label_key(labels.get(start, text[start + 1:end - 1]))
+        if key:
+            yield start, key
 
 
 def defined_labels(text):
@@ -1121,11 +1142,16 @@ def tab_offset(line, column):
     return offset
 
 
-def definition_starts(text):
-    """The offsets in page `text` of each "[" that stands on a definition line: one that
-    starts a line, or the text of the block quotes and list items that hold the line, after
-    at most three spaces, outside a fenced code block, each tab read as the spaces up to
-    the next column that is a multiple of four, as CommonMark reads a tab there.
+def page_lines(text):
+    """(start, raw, containers, column) for each line of page `text`: the offset in `text`
+    the line starts at; the line as written; the block quotes and list items open after
+    it, outermost first, None for a block quote and for a list item the columns from where
+    its marker's line starts inside its parent to its text, the list being the one this
+    reading keeps, to be copied by a caller that keeps it past the line; and the column,
+    with each tab read as the spaces up to the next column that is a multiple of four, as
+    CommonMark reads a tab there, of a "[" that makes the line a definition line, or None:
+    a "[" that starts the line, or the text of the block quotes and list items that hold
+    the line, after at most three spaces, outside a fenced code block.
 
     Going down the page, a line holds each open block quote whose ">" it has, after at
     most three spaces (`QUOTE_MARKER`), and each open list item it is indented to the text
@@ -1147,7 +1173,6 @@ def definition_starts(text):
     line of text, which CommonMark continues with it. Each line is read once, and a line
     blank after the markers it holds passes over the list items it holds up to the next
     block quote in one step, found by bisection, rather than one item at a time."""
-    starts = set()
     # The open block quotes and list items, outermost first: None for a block quote, and
     # for a list item the columns from where its marker's line starts inside its parent to
     # its text, by which each line it holds is indented there.
@@ -1192,6 +1217,7 @@ def definition_starts(text):
                     and len(found.group(1)) >= len(fence[0])
                     and not found.group(2).strip(" ")):
                 fence = None
+            yield start, raw, containers, None
             continue
         # A thematic break runs to the end of the line, so it can only start where the
         # rest of the line is its character and spaces: from `tail` on.
@@ -1215,13 +1241,85 @@ def definition_starts(text):
                 containers.append(column - pos)
                 pos = column
             text_at = SPACES.match(line, pos).end()
+        column = None
         if text_at < end and text_at - pos <= 3:
             found = FENCE.match(line, pos)
             if found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
                 fence = (found.group(1), len(containers))
             elif line[text_at] == "[":
-                starts.add(start + tab_offset(raw, text_at))
-    return starts
+                column = text_at
+        yield start, raw, containers, column
+
+
+def definition_starts(text):
+    """The offsets in page `text` of each "[" that stands on a definition line, as
+    `page_lines` reads the page."""
+    return {start + tab_offset(raw, column)
+            for start, raw, _, column in page_lines(text) if column is not None}
+
+
+def continued(raw, held):
+    """Line `raw` from where the markers end of those of the block quotes and list items
+    `held`, as `page_lines` gives them, that it holds, outermost first up to the first it
+    does not hold: a block quote where it has a `QUOTE_MARKER`, a list item where it is
+    indented to the item's text. So CommonMark reads a later line of a paragraph that
+    stands in `held`, also one that leaves out the markers of the inner ones, which
+    continues the paragraph all the same. A tab that a marker or an indent ends inside is
+    left out whole. Each of `held` that the line holds takes a column or more of it, so the
+    line is read in linear time."""
+    line = raw.expandtabs(4)
+    end = len(line.rstrip(" "))
+    pos = 0
+    text_at = SPACES.match(line).end()
+    for width in held:
+        if text_at >= end:
+            break
+        if width is None:
+            found = QUOTE_MARKER.match(line, pos)
+            if not found:
+                break
+            pos = found.end()
+            text_at = SPACES.match(line, pos).end()
+        elif text_at - pos >= width:
+            pos += width
+        else:
+            break
+    return raw[tab_offset(raw, pos):]
+
+
+def continued_labels(text, spans):
+    """{start: label} for each (start, end) of `spans`, the offsets in page `text` of the
+    "[" and just past the "]" of a link label that runs over a line break, in page order:
+    the text between the brackets with each line after the first read as `continued` gives
+    it for the block quotes and list items open after the label's first line. So
+    "> [x" followed by "> d]: x" gives "x" and "d" on two lines, as do "> - [x" followed
+    by ">   d]: x" and "> > [x" followed by "> d]: x", while "[x" followed by "> d]: x",
+    where no block quote holds the first line, keeps the ">", and so does a ">" after four
+    spaces or more, which CommonMark reads as text. A marker holds no bracket, so the
+    label ends where it did. No paragraph is read: after "> [a]: x", the label of "[x"
+    followed by "> d]: x" keeps the ">", though CommonMark continues the block quote's
+    paragraph with "[x" and reads the label "x d". The page is read once, and the open
+    block quotes and list items are copied only at a line holding the "[" of a span, each
+    of which takes a column or more of that line."""
+    labels = {}
+    spans = iter(spans)
+    span = next(spans, None)
+    held = parts = None
+    for start, raw, containers, _ in page_lines(text):
+        if span is None:
+            break
+        line_end = start + len(raw)
+        if parts is not None:
+            rest_at = line_end - len(continued(raw, held))
+            if span[1] - 1 > line_end:
+                parts.append(text[rest_at:line_end])
+                continue
+            parts.append(text[rest_at:span[1] - 1])
+            labels[span[0]] = "\n".join(parts)
+            span, parts = next(spans, None), None
+        if span is not None and span[0] < line_end:
+            held, parts = tuple(containers), [text[span[0] + 1:line_end]]
+    return labels
 
 
 def unsure_labels(text):
