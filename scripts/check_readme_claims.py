@@ -187,10 +187,10 @@ list items open after its first line that the line holds, outermost first up to 
 it does not hold, as the definition line rule below reads them and as CommonMark reads the
 later lines of a paragraph: "> [x" followed by "> d]: x" defines the label x d, as do
 "> - [x" followed by ">   d]: x" and "> > [x" followed by "> d]: x", while "[x" followed
-by "> d]: x", where no block quote holds the first line, keeps the >. No paragraph is read
-here either: a label whose first line continues a paragraph without the marker of a block
-quote that holds the paragraph keeps that marker on its later lines, where CommonMark
-drops it. A page holding a definition-like text that
+by "> d]: x", where no block quote holds the first line, keeps the >. No paragraph or HTML
+block is read here, unlike in the definition line rule below: a label whose first line
+continues a paragraph without the marker of a block quote that holds the paragraph keeps
+that marker on its later lines, where CommonMark drops it. A page holding a definition-like text that
 CommonMark does not read as a definition, such as one in a fenced code block, defines the
 label here too. Where a ] is so directly followed by a [, the line is also read with no
 label removed and, where two or three labels the page defines stand directly after a ] on
@@ -200,39 +200,63 @@ and with none and, where one to three of them are labels the page defines on no
 definition line, with each other mix of those removed and kept and the others removed. A
 definition-like text stands on a definition line where its [ starts a line, or the text of
 the block quotes and list items that hold the line, after at most three spaces, outside a
-fenced code block: so "[t]: x" does as a line of its own, also after one to three spaces,
-and so do "> [t]: x", "- [t]: x" and "1. [t]: x", while "`[t]: x`", "[t]: x" after four
-spaces or a tab, "[t]: x" after "-" and five spaces, and "[t]: x" on a line in a fenced
-code block do not. The page is read line by line, each tab read as the spaces up to the
-next column that is a multiple of four. A block quote marker is a > after at most three
-spaces, with the space after it if one follows, and a list item marker is a -, + or *, or
-one to nine digits followed by . or ), after at most three spaces and followed by a space
-or the end of the line. A line holds the open block quotes and list items, outermost
-first, while it has, where those before it end on the line, a block quote marker for a
-block quote, and for a list item nothing but spaces or an indent that reaches the item's
-text; the others close, with the block quotes, list items and fenced code block they hold,
+fenced code block and an HTML block, where the line continues no paragraph that holds
+other text than definitions before it: so "[t]: x" does as a line of its own, also after
+one to three spaces, and so do "> [t]: x", "- [t]: x" and "1. [t]: x", while "`[t]: x`",
+"[t]: x" after four spaces or a tab, "[t]: x" after "-" and five spaces, and "[t]: x" on a
+line in a fenced code block, in an HTML block or directly after a line of text do not. The
+page is read line by line, each tab read as the spaces up to the next column that is a
+multiple of four. A block quote marker is a > after at most three spaces, with the space
+after it if one follows, and a list item marker is a -, + or *, or one to nine digits
+followed by . or ), after at most three spaces and followed by a space or the end of the
+line. A line holds the open block quotes and list items, outermost first, while it has,
+where those before it end on the line, a block quote marker for a block quote, and for a
+list item nothing but spaces or an indent that reaches the item's text; the others close,
+with the block quotes, list items, paragraph, fenced code block and HTML block they hold,
 and a list item opened on a line holding nothing after its marker also closes at a blank
-line after it. Unless a fenced code block is open, the line then opens, where those it
-holds end, a block quote at each block quote marker and a list item at each list item
-marker, up to other text or a thematic break: three or more *, or three or more -, with
-nothing else but spaces, after at most three spaces. A list item's text starts after the
-spaces after its marker where one to four do and text follows them, and one column after
-the marker otherwise. A fenced code block runs from a line that, where those it holds end,
-after at most three spaces, starts with a run of three or more backticks with no backtick
-after it on the line, or of three or more tildes, to the first later line that holds its
-block quotes and list items and is, where they end, after at most three spaces, a run of
-that character at least as long followed by nothing but spaces, or to the first line that
-closes one of them, or to the end of the page. No paragraph is read, so "[t]: x" and
-"2. [t]: x" directly after a line of text stand on a definition line, while CommonMark
-reads each as continuing the text. So "[x][DV](url)AA", which CommonMark shows as
+line after it. Unless a fenced code block or an HTML block is open, the line then opens,
+where those it holds end, a block quote at each block quote marker and a list item at each
+list item marker, up to other text or a thematic break: three or more *, - or _, all the
+same, with nothing else but spaces, after at most three spaces. A list item's text starts
+after the spaces after its marker where one to four do and text follows them, and one
+column after the marker otherwise. A fenced code block runs from a line that, where those
+it holds end, after at most three spaces, starts with a run of three or more backticks
+with no backtick after it on the line, or of three or more tildes, to the first later line
+that holds its block quotes and list items and is, where they end, after at most three
+spaces, a run of that character at least as long followed by nothing but spaces, or to the
+first line that closes one of them, or to the end of the page. An HTML block runs from a
+line that, where those it holds end, after at most three spaces, opens one as CommonMark
+0.31.2 reads it: with < and the name pre, script, style or textarea, ended by a space, >
+or the end of the line, up to a line holding the end tag of one of these; with "<!--",
+"<?", "<!" and an ASCII letter, or "<![CDATA[", up to a line holding "-->", "?>", > or
+"]]>"; and with < or "</" and the name of one of the elements CommonMark lists for this,
+such as div, ended so or by "/>", or with one whole start or end tag of any name alone on
+its line, up to a blank line. It can end on the line that opens it, and ends too at the
+first line that closes a block quote or list item holding it and at the end of the page.
+Any other text after at most three spaces opens a paragraph, but for a thematic break and
+a heading, one to six # followed by a space or the end of the line. Each later line
+continues the paragraph, however far indented, and also where it does not hold the block
+quotes and list items the paragraph stands in, which then stay open, up to a blank line or
+a line that opens a block quote, a list item, a fenced code block or an HTML block or is
+such a heading or a thematic break. A whole tag alone on its line opens no HTML block
+there unless its name is one CommonMark lists. On a line that holds those block quotes and
+list items, a list item marker with no text after it, or with a number other than 1, opens
+no list item there, and a run of = or of -, after at most three spaces and followed by
+nothing but spaces, ends the paragraph as a heading, unless definitions are all it holds.
+A paragraph can start with definitions, one after another: each a label and :, a
+destination and, where one follows, a title in quotes or parentheses, each of these two on
+the line of what comes before it or the next, up to the end of a line. So "[a]: x"
+directly after the line "[t]: x" stands on a definition line, while "[t]: x" and "2. [t]:
+x" directly after a line of text do not. So "[x][DV](url)AA", which CommonMark shows as
 "[x]DVAA" where the page does not define the label DV, names DVAA, as does
 "[x][DV](u)[A][t]A" on a page that defines t, with DV only in a fenced code block, which
 CommonMark shows as "[x]DVAA", and "[x][DV](u)[A][t]A [y][a] [z][b]" on such a page that
 also defines a and b, which CommonMark shows as "[x]DVAA y z", also where t, a and b are
-each defined in a list item or on a block quote line, while "[DV][dvaa]AA" names DVAA
-only where the page defines the label dvaa. Second, going along
-what remains, each ] followed by ( is removed with the text after
-it to the first ) if no further ( comes first, whether or not they make a link, then each
+each defined in a list item or on a block quote line, or DV stands in an HTML block or
+directly after a line of text rather than in a fenced code block, while "[DV][dvaa]AA"
+names DVAA only where the page defines the label dvaa. Second, going along what remains,
+each ] followed by ( is removed with the text after it to the first ) if no further (
+comes first, whether or not they make a link, then each
 ! directly before a [, and then the Markdown characters * _ ~ ` [ ]. Each reading is also
 made with no such ] removed with the text after it, as CommonMark shows the ] and the ( as
 text where no [ before them opens a link that the ] closes: so "x](DV**AA**)" and
@@ -705,6 +729,48 @@ QUOTE_MARKER = re.compile(r" {0,3}> ?")
 # by "." or ")", then the spaces after it, of which it needs one unless the line ends there.
 LIST_MARKER = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])( *)")
 SPACES = re.compile(" *")
+# A heading of one to six "#", which no line continues, and the line under a paragraph that
+# makes a heading of it: a run of "=" or of "-" and nothing else but spaces.
+ATX_HEADING = re.compile(r" {0,3}#{1,6}(?: |$)")
+SETEXT_UNDERLINE = re.compile(r" {0,3}(?:=+|-+) *$")
+
+# The elements whose start or end tag opens an HTML block, whatever follows the tag name's
+# end, as CommonMark 0.31.2 lists them.
+HTML_BLOCK_NAMES = (
+    "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|"
+    "details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|"
+    "h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|"
+    "optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|"
+    "track|ul"
+)
+# How an HTML block can open, after up to three spaces, each with what the line that ends
+# it holds, or None where a blank line ends it: the seven kinds CommonMark reads, in its
+# order. A line that opens a block of the first five can end it too.
+HTML_BLOCKS = tuple((re.compile(" {0,3}" + opening, re.ASCII),
+                     close and re.compile(close, re.ASCII)) for opening, close in (
+    (r"<(?i:script|pre|style|textarea)(?:[ >]|$)", r"</(?i:script|pre|style|textarea)>"),
+    (r"<!--", r"-->"),
+    (r"<\?", r"\?>"),
+    (r"<![A-Za-z]", r">"),
+    (r"<!\[CDATA\[", r"\]\]>"),
+    (rf"</?(?i:{HTML_BLOCK_NAMES})(?:[ >]|/>|$)", None),
+    # One whole start or end tag of any name, alone on its line. This kind alone does not
+    # open directly after a line of a paragraph.
+    (r"""<(?:[A-Za-z][A-Za-z0-9-]*"""
+     r"""(?: +[A-Za-z_:][A-Za-z0-9_.:-]*(?: *= *(?:[^ "'=<>`]+|'[^']*'|"[^"]*"))?)*"""
+     r""" */?|/[A-Za-z][A-Za-z0-9-]* *)> *$""", None),
+))
+
+# What follows the label of a link reference definition, read in a paragraph whose lines
+# have no space at either end: ":", a destination, "<" and ">" with the text between them or
+# a run of characters other than spaces, and a title in quotes or parentheses if one
+# follows, each on the line of what comes before it or the next, to the end of a line.
+# Parentheses in a destination, which CommonMark reads only in pairs, are read as other
+# characters are.
+DEFINITION_REST = re.compile(
+    r""": *(?:\n *)?(?:<(?:[^<>\\\n]|\\.)*>|[^ <\n][^ \n]*)"""
+    r"""(?:(?: +|\n)(?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'"""
+    r"""|\((?:[^()\\]|\\[\s\S])*\)))? *(?:\n|$)""")
 
 # A "!" directly before a "[", removed so that an image reads as its alternative text:
 # "DV![](x.png)AA" names DVAA, while "DV!AA" does not.
@@ -1143,15 +1209,13 @@ def tab_offset(line, column):
 
 
 def page_lines(text):
-    """(start, raw, containers, column) for each line of page `text`: the offset in `text`
-    the line starts at; the line as written; the block quotes and list items open after
-    it, outermost first, None for a block quote and for a list item the columns from where
-    its marker's line starts inside its parent to its text, the list being the one this
-    reading keeps, to be copied by a caller that keeps it past the line; and the column,
-    with each tab read as the spaces up to the next column that is a multiple of four, as
-    CommonMark reads a tab there, of a "[" that makes the line a definition line, or None:
-    a "[" that starts the line, or the text of the block quotes and list items that hold
-    the line, after at most three spaces, outside a fenced code block.
+    """(start, raw, containers) for each line of page `text`: the offset in `text` the line
+    starts at; the line as written; and the block quotes and list items open after it,
+    outermost first, None for a block quote and for a list item the columns from where its
+    marker's line starts inside its parent to its text, the list being the one this
+    reading keeps, to be copied by a caller that keeps it past the line. Each tab is read
+    as the spaces up to the next column that is a multiple of four, as CommonMark reads a
+    tab there.
 
     Going down the page, a line holds each open block quote whose ">" it has, after at
     most three spaces (`QUOTE_MARKER`), and each open list item it is indented to the text
@@ -1163,16 +1227,15 @@ def page_lines(text):
     until other text, or a thematic break: three or more "*", or three or more "-", with
     nothing else but spaces after at most three spaces, which opens no list item. A list
     item's text starts after the spaces after its marker where one to four do and text
-    follows them, and one column after the marker otherwise, so "-     [t]: x" stands on
-    no definition line, as CommonMark reads it as code. A fenced code block runs from a
-    line that `FENCE` opens where those markers end to the first later line that holds its
-    block quotes and list items and that `FENCE` closes where their markers end, or to the
-    first line that closes one of them, or to the end of the page.
+    follows them, and one column after the marker otherwise. A fenced code block runs from
+    a line that `FENCE` opens where those markers end to the first later line that holds
+    its block quotes and list items and that `FENCE` closes where their markers end, or to
+    the first line that closes one of them, or to the end of the page.
 
-    No paragraph is read, so "[t]: x" stands on a definition line also directly after a
-    line of text, which CommonMark continues with it. Each line is read once, and a line
-    blank after the markers it holds passes over the list items it holds up to the next
-    block quote in one step, found by bisection, rather than one item at a time."""
+    No paragraph and no HTML block is read here; `definition_starts` reads both. Each line
+    is read once, and a line blank after the markers it holds passes over the list items
+    it holds up to the next block quote in one step, found by bisection, rather than one
+    item at a time."""
     # The open block quotes and list items, outermost first: None for a block quote, and
     # for a list item the columns from where its marker's line starts inside its parent to
     # its text, by which each line it holds is indented there.
@@ -1217,7 +1280,7 @@ def page_lines(text):
                     and len(found.group(1)) >= len(fence[0])
                     and not found.group(2).strip(" ")):
                 fence = None
-            yield start, raw, containers, None
+            yield start, raw, containers
             continue
         # A thematic break runs to the end of the line, so it can only start where the
         # rest of the line is its character and spaces: from `tail` on.
@@ -1241,21 +1304,11 @@ def page_lines(text):
                 containers.append(column - pos)
                 pos = column
             text_at = SPACES.match(line, pos).end()
-        column = None
         if text_at < end and text_at - pos <= 3:
             found = FENCE.match(line, pos)
             if found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
                 fence = (found.group(1), len(containers))
-            elif line[text_at] == "[":
-                column = text_at
-        yield start, raw, containers, column
-
-
-def definition_starts(text):
-    """The offsets in page `text` of each "[" that stands on a definition line, as
-    `page_lines` reads the page."""
-    return {start + tab_offset(raw, column)
-            for start, raw, _, column in page_lines(text) if column is not None}
+        yield start, raw, containers
 
 
 def continued(raw, held):
@@ -1305,7 +1358,7 @@ def continued_labels(text, spans):
     spans = iter(spans)
     span = next(spans, None)
     held = parts = None
-    for start, raw, containers, _ in page_lines(text):
+    for start, raw, containers in page_lines(text):
         if span is None:
             break
         line_end = start + len(raw)
@@ -1322,12 +1375,234 @@ def continued_labels(text, spans):
     return labels
 
 
+def html_block_at(line, pos, in_paragraph):
+    """What ends the HTML block that `line` opens at `pos`, where the markers of the block
+    quotes and list items that hold it end, as a 1-tuple of the pattern of `HTML_BLOCKS`, or
+    of None for a blank line; None where it opens none. `in_paragraph` is whether the line
+    before it leaves a paragraph open, where the last kind opens none."""
+    if "<" not in line[pos:pos + 4]:
+        return None
+    for opening, close in HTML_BLOCKS[:-1] if in_paragraph else HTML_BLOCKS:
+        if opening.match(line, pos):
+            return (close,)
+    return None
+
+
+def leading_definitions(paragraph):
+    """(starts, rest) for the lines of a paragraph, each (offset, text): the offset of each
+    line that starts a link reference definition with only such definitions before it in the
+    paragraph, and of the first line after them where it starts with "[", whatever follows
+    its label; and the lines after those definitions."""
+    text = "\n".join(line for _, line in paragraph)
+    starts, at, number = [], 0, 0
+    while text[at:at + 1] == "[":
+        starts.append(paragraph[number][0])
+        end = label_end(text, at)
+        found = (end is not None and label_key(text[at + 1:end - 1])
+                 and DEFINITION_REST.match(text, end))
+        if not found:
+            break
+        number += text.count("\n", at, found.end())
+        at = found.end()
+        if at == len(text):
+            return starts, []
+    return starts, paragraph[number:]
+
+
+def definition_starts(text):
+    """The offsets in page `text` of each "[" that stands on a definition line: one that
+    starts a line, or the text of the block quotes and list items that hold the line, after
+    at most three spaces, outside a fenced code block and an HTML block, where the line
+    continues no paragraph that holds other text than definitions before it, each tab read
+    as the spaces up to the next column that is a multiple of four, as CommonMark reads a
+    tab there.
+
+    Going down the page, a line holds each open block quote whose ">" it has, after at
+    most three spaces (`QUOTE_MARKER`), and each open list item it is indented to the text
+    of, or is blank after the markers before it; the others close, with the block quotes,
+    list items, paragraph, fenced code block and HTML block they hold, and a list item
+    opened on a line holding nothing after its marker also closes at a blank line after it.
+    Unless a fenced code block or an HTML block is open, the line then opens, from where
+    those markers end, a block quote at each ">" and a list item at each `LIST_MARKER` with
+    a space or the end of the line after it, until other text, or a thematic break: three
+    or more "*", "-" or "_", with nothing else but spaces after at most three spaces, which
+    opens no list item. A list item's text starts after the spaces after its marker where
+    one to four do and text follows them, and one column after the marker otherwise, so
+    "-     [t]: x" stands on no definition line, as CommonMark reads it as code. A fenced
+    code block runs from a line that `FENCE` opens where those markers end to the first
+    later line that holds its block quotes and list items and that `FENCE` closes where
+    their markers end, or to the first line that closes one of them, or to the end of the
+    page; and an HTML block from a line that `HTML_BLOCKS` opens there to the first line
+    that holds what ends it, that line itself included, or to a blank line, or as far as a
+    fenced code block no line closes does.
+
+    Any other text after at most three spaces opens a paragraph, but for a thematic break
+    and an `ATX_HEADING`. A line that is not blank continues it, however far indented, also
+    where it does not hold each block quote and list item the paragraph stands in, which
+    then stay open, unless it opens a block quote, a list item, a fenced code block or an
+    HTML block, or is a thematic break or an `ATX_HEADING`. Where it holds each of them, a
+    list item with no text after its marker, or with a number other than 1, does not open
+    there, and a `SETEXT_UNDERLINE` ends the paragraph as a heading unless definitions are
+    all it holds. `leading_definitions` reads which lines of a paragraph are definition
+    lines.
+
+    Each line is read once, and a line blank after the markers it holds passes over the list
+    items it holds up to the next block quote in one step, found by bisection, rather than
+    one item at a time."""
+    starts = set()
+    # The open block quotes and list items, outermost first: None for a block quote, and
+    # for a list item the columns from where its marker's line starts inside its parent to
+    # its text, by which each line it holds is indented there.
+    containers = []
+    quotes = []  # the indexes in `containers` of the block quotes
+    fence = None  # the run that opened the open fenced code block, and how many hold it
+    html_block = None  # what ends the open HTML block, and how many hold it
+    # The lines of the open paragraph, each as the offset of its "[" where it starts with
+    # one after at most three spaces, None otherwise, and its text; empty where none is open.
+    paragraph = []
+    blank_item = False  # the innermost container is a list item whose only line is blank
+    offset = 0
+
+    # Each of these reads the line the loop below is at, from `pos` or `text_at` on.
+    def thematic_break():
+        return (text_at < end and text_at - pos <= 3 and text_at >= tail
+                and line.count(last, text_at, end) >= 3)
+
+    def list_marker():
+        found = LIST_MARKER.match(line, pos)
+        return found if found and (found.group(1) or found.end() >= end) else None
+
+    def fence_run():
+        found = FENCE.match(line, pos)
+        if found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
+            return found.group(1)
+        return None
+
+    def continues_paragraph():
+        if (QUOTE_MARKER.match(line, pos) or ATX_HEADING.match(line, pos) or fence_run()
+                or html_block_at(line, pos, True) or thematic_break()):
+            return False
+        found = list_marker()
+        if not found:
+            return True
+        number = found.group().strip(" ")[:-1]
+        return held == len(containers) and (found.end() >= end or int(number or 1) != 1)
+
+    def add_text():
+        starts_label = line[text_at] == "[" and text_at - pos <= 3
+        paragraph.append((start + tab_offset(raw, text_at) if starts_label else None,
+                          line[text_at:end]))
+
+    def end_paragraph():
+        found, rest = leading_definitions(paragraph)
+        starts.update(found)
+        paragraph.clear()
+        return rest
+
+    for raw in text.split("\n"):
+        start, offset = offset, offset + len(raw) + 1
+        line = raw.expandtabs(4)
+        end = len(line.rstrip(" "))
+        pos = held = 0
+        text_at = SPACES.match(line).end()
+        while held < len(containers):
+            if text_at >= end:
+                later = bisect.bisect_left(quotes, held)
+                held = quotes[later] if later < len(quotes) else len(containers)
+                break
+            if containers[held] is None:
+                found = QUOTE_MARKER.match(line, pos)
+                if not found:
+                    break
+                pos = found.end()
+                text_at = SPACES.match(line, pos).end()
+            elif text_at - pos >= containers[held]:
+                pos += containers[held]
+            else:
+                break
+            held += 1
+        # A thematic break runs to the end of the line, so it can only start where the
+        # rest of the line is its character and spaces: from `tail` on.
+        last = line[end - 1:end]
+        tail = len(line[:end].rstrip(last + " ")) if last in ("*", "-", "_") else end
+        if paragraph:
+            if text_at >= end:
+                end_paragraph()
+            else:
+                if held == len(containers) and SETEXT_UNDERLINE.match(line, pos):
+                    if end_paragraph():
+                        continue
+                    # Definitions were all it held, so the line is a thematic break, or the
+                    # first text of what is left of the paragraph.
+                    if not thematic_break():
+                        add_text()
+                        continue
+                elif continues_paragraph():
+                    add_text()
+                    continue
+                else:
+                    end_paragraph()
+        was_blank_item, blank_item = blank_item, False
+        if held < len(containers):
+            del containers[held:]
+            del quotes[bisect.bisect_left(quotes, held):]
+            if fence and fence[1] > held:
+                fence = None
+            if html_block and html_block[1] > held:
+                html_block = None
+        elif was_blank_item and text_at >= end:
+            containers.pop()
+        if fence:
+            found = FENCE.match(line, pos)
+            if (found and found.group(1)[0] == fence[0][0]
+                    and len(found.group(1)) >= len(fence[0])
+                    and not found.group(2).strip(" ")):
+                fence = None
+            continue
+        if html_block:
+            close = html_block[0]
+            if close.search(line, pos) if close else text_at >= end:
+                html_block = None
+            continue
+        while text_at < end and not thematic_break():
+            found = QUOTE_MARKER.match(line, pos)
+            if found:
+                quotes.append(len(containers))
+                containers.append(None)
+                pos = found.end()
+            else:
+                found = list_marker()
+                if not found:
+                    break
+                blank_item = found.end() >= end
+                column = found.end()
+                if blank_item or len(found.group(1)) > 4:
+                    column = found.start(1) + 1
+                containers.append(column - pos)
+                pos = column
+            text_at = SPACES.match(line, pos).end()
+        if (text_at >= end or text_at - pos > 3 or thematic_break()
+                or ATX_HEADING.match(line, pos)):
+            continue
+        run, opened = fence_run(), html_block_at(line, pos, False)
+        if run:
+            fence = (run, len(containers))
+        elif opened:
+            if not (opened[0] and opened[0].search(line, pos)):
+                html_block = (opened[0], len(containers))
+        else:
+            add_text()
+    end_paragraph()
+    return starts
+
+
 def unsure_labels(text):
     """The labels page `text` defines (`defined_labels`) only in definition-like texts that
     CommonMark may not read as definitions: those whose "[" stands on no definition line
     (`definition_starts`), as in "`[t]: x`", in "[t]: x" after four spaces or a tab, in
-    "[t]: x" on a line in a fenced code block, and in ">     [t]: x", while "[t]: x" stands
-    on one as a line of its own, and so does it in "- [t]: x", "1. [t]: x" and "> [t]: x".
+    "[t]: x" on a line in a fenced code block or an HTML block, or directly after a line of
+    text, and in ">     [t]: x", while "[t]: x" stands on one as a line of its own, and so
+    does it in "- [t]: x", "1. [t]: x" and "> [t]: x".
     `definitions` reads the page in linear time."""
     starts = definition_starts(text)
     sure, keys = set(), set()

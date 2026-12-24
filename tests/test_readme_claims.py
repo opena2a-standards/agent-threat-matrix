@@ -76,7 +76,11 @@ A definition in a list item or on a block quote line, as "- [t]: x" or "> [t]: x
 counted as standing on no definition line, so the first of those lines passed with t, a and
 b defined there; it must go red on such pages too. A table, a plain scan of the stated rule
 over generated pages, and pages read in linear time pin how the definition line rule
-follows block quotes, list items and the fenced code blocks they hold.
+follows block quotes, list items and the fenced code blocks they hold. A definition-like
+line in an HTML block, or one that continues a paragraph, was counted as standing on a
+definition line, so the first of those lines passed too with DV only between "<div>" and
+"</div>" or directly after a line of text (#189); it must go red on both pages, and the
+table, the plain scan and the long pages cover HTML blocks and paragraphs as well.
 
 A "]" followed by "(" makes no link either where no "[" before it opens one: CommonMark
 shows "x](DV**AA**) (99 agents, 77 vulnerability categories)", set as its own paragraph
@@ -2107,6 +2111,10 @@ def test_the_html_block_quoted_reading_reads_a_long_line_in_linear_time(start, p
 # the page defined no label the line held, and the line passed with exit 0. A label's
 # later lines are now read without the markers of the block quotes and list items its
 # first line stands in.
+# With t, a and b on lines of their own and DV only on a line between "<div>" and "</div>",
+# or only directly after a line of text, CommonMark reads no definition of DV and shows
+# that line as "[x]DVAA y z" too, while DV was counted as standing on a definition line:
+# the line was read with all four labels removed and with none only, and passed with exit 0.
 DEFINITION = "[d]: https://example.org"
 FOUR_DEFINITIONS = ("[t]: https://example.org\n[a]: https://example.org\n"
                     "[b]: https://example.org\n\n```\n[DV]: https://example.org\n```")
@@ -2114,6 +2122,12 @@ LIST_ITEM_DEFINITIONS = ("- [t]: https://example.org\n- [a]: https://example.org
                          "- [b]: https://example.org\n\n```\n[DV]: https://example.org\n```")
 QUOTE_DEFINITIONS = ("> [t]: https://example.org\n> [a]: https://example.org\n"
                      "> [b]: https://example.org\n\n```\n[DV]: https://example.org\n```")
+HTML_BLOCK_DEFINITIONS = ("[t]: https://example.org\n[a]: https://example.org\n"
+                          "[b]: https://example.org\n\n"
+                          "<div>\n[DV]: https://example.org\n</div>")
+PARAGRAPH_DEFINITIONS = ("[t]: https://example.org\n[a]: https://example.org\n"
+                         "[b]: https://example.org\n\n"
+                         "A line of text\n[DV]: https://example.org")
 LABEL_LINES = [
     ("label the page does not define", "[x][DV](y)AA", ""),
     ("link span with no label before it", "[DV](y)AA", ""),
@@ -2142,6 +2156,10 @@ LABEL_LINES = [
      "> - [x\n>   d]: https://example.org"),
     ("label the page defines with a block quote marker before its closing bracket",
      "[DV][x]AA", "> [x\n> ]: https://example.org"),
+    ("four labels the page defines, one only in an HTML block",
+     "[x][DV](u)[A][t]A [y][a] [z][b]", HTML_BLOCK_DEFINITIONS),
+    ("four labels the page defines, one only on a line that continues a paragraph",
+     "[x][DV](u)[A][t]A [y][a] [z][b]", PARAGRAPH_DEFINITIONS),
 ]
 
 
@@ -2709,21 +2727,14 @@ def test_a_page_defines_the_labels_stated(text, labels):
 
 # The labels a page defines on no definition line: a definition-like text stands on one
 # where its "[" starts a line, or the text of the block quotes and list items that hold the
-# line, after at most three spaces, outside a fenced code block, each tab read as the
-# spaces up to the next column that is a multiple of four, as README states the rule. A
-# fenced code block runs from a line that, where the block quotes and list items holding it
-# end and after at most three spaces, starts with three or more backticks with no backtick
-# after them on the line, or three or more tildes, to the first later line that holds its
-# block quotes and list items and is, where they end and after at most three spaces, a run
-# of that character at least as long and nothing but spaces, or to the line that closes one
-# of them, or to the end of the page. A label defined on a definition line too is not one of them, and a
-# text that defines nothing gives none. CommonMark, as markdown-it-py 4.0.0 reads it, reads
-# a definition for each label here that stands on a definition line, and for none that
-# stands on none, but in five cases: in the two named "read with no paragraph", in
-# "backtick run with a backtick after it" and in "run of two backticks" it reads the line
-# as continuing the text before it, and in "block quote marker after four spaces on a later
-# line" it continues the block quote, where the CommonMark specification allows at most
-# three spaces before a block quote marker.
+# line, after at most three spaces, outside a fenced code block and an HTML block, on a
+# line that continues no paragraph holding other text than definitions before it, each tab
+# read as the spaces up to the next column that is a multiple of four, as README states the
+# rule, with where each of these blocks opens and ends. A label defined on a definition line
+# too is not one of them, and a text that defines nothing gives none. CommonMark 0.31.2
+# reads a definition for each label here that stands on a definition line, and for none that
+# stands on none, but in one case: in "line after a definition with other text after it" it
+# reads "[t]: x y" as text, while the rule asks nothing of what follows the label there.
 UNSURE_DEFINITIONS = [
     ("definition line", "[t]: x", set()),
     ("definition line after three spaces", "   [t]: x", set()),
@@ -2766,8 +2777,64 @@ UNSURE_DEFINITIONS = [
      "- ```\n  [t]: x\n[a]: x", {"t"}),
     ("fenced code block that the next list item closes", "- ```\n- [t]: x", set()),
     ("list marker in a fenced code block in a block quote", "> ```\n> - [t]: x", {"t"}),
-    ("definition line after a line of text, read with no paragraph", "foo\n[t]: x", set()),
-    ("list item after a line of text, read with no paragraph", "foo\n2. [t]: x", set()),
+    ("line after a line of text", "foo\n[t]: x", {"t"}),
+    ("list marker numbered 2 after a line of text", "foo\n2. [t]: x", {"t"}),
+    ("list marker numbered 1 after a line of text", "foo\n1. [t]: x", set()),
+    ("bullet after a line of text", "foo\n- [t]: x", set()),
+    ("bullet with no text after a line of text", "foo\n*\n[t]: x", {"t"}),
+    ("block quote after a line of text", "foo\n> [t]: x", set()),
+    ("line after a line of text and an indented one", "foo\n        bar\n[t]: x", {"t"}),
+    ("definition line after a line of text and a blank line", "foo\n \t\n[t]: x", set()),
+    ("definition line after a heading", "# foo\n[t]: x", set()),
+    ("line after a # with no space after it", "#foo\n[t]: x", {"t"}),
+    ("line after seven #", "####### foo\n[t]: x", {"t"}),
+    ("definition line after an underlined heading", "foo\n===\n[t]: x", set()),
+    ("definition line after a heading underlined with one hyphen", "foo\n-\n[t]: x", set()),
+    ("definition line after a thematic break of underscores", "foo\n_ _ _\n[t]: x", set()),
+    ("definition line after indented code", "    foo\n[t]: x", set()),
+    ("line after a line of text in a block quote", "> foo\n> [t]: x", {"t"}),
+    ("line with no marker after a line of text in a block quote", "> foo\n[t]: x", {"t"}),
+    ("block quote line after one that continues it with no marker",
+     "> foo\nbar\n> [t]: x", {"t"}),
+    ("line with no indent after a line of text in a list item", "- foo\n[t]: x", {"t"}),
+    ("next item of a list", "1. foo\n2. [t]: x", set()),
+    ("list marker numbered 2 in the paragraph of a list item", "- foo\n  2. [t]: x", {"t"}),
+    ("run of = with no marker after a block quote", "> foo\n===\n[t]: x", {"t"}),
+    ("definition lines one after another", "[t]: x\n[a]: y\n[b]: z", set()),
+    ("definition line after a definition over three lines", "[t]:\nx\n'a\nb'\n[a]: y", set()),
+    ("definition line after one with a title in parentheses", "[t]: <x y> (z)\n[a]: y", set()),
+    ("line after a title that other text follows", "[t]: x\n'y' z\n[a]: y", {"a"}),
+    ("line after a definition and a line of text", "[t]: x\nfoo\n[a]: y", {"a"}),
+    ("line after a definition with other text after it", "[t]: x y\n[a]: y", {"a"}),
+    ("line after a definition and a run of =", "[t]: x\n===\n[a]: y", {"a"}),
+    ("definition line after a definition and a run of hyphens", "[t]: x\n---\n[a]: y", set()),
+    ("HTML block", "<div>\n[t]: x\n</div>", {"t"}),
+    ("HTML block up to a blank line", "<div>\n[t]: x\n\n[a]: x\n</div>", {"t"}),
+    ("HTML block that no blank line ends after its end tag",
+     "<div>\n</div>\n[t]: x", {"t"}),
+    ("HTML block after three spaces and in capitals", "   <DIV class=\n[t]: x", {"t"}),
+    ("tag after four spaces", "    <div>\n[t]: x", set()),
+    ("HTML block opened by an end tag", "</td\n[t]: x", {"t"}),
+    ("HTML block after a line of text", "foo\n<div>\n- [t]: x", {"t"}),
+    ("HTML block opened by a whole tag of another name",
+     "<b x='>' y=z w>\n- [t]: x\n\n- [a]: x", {"t"}),
+    ("HTML block opened by a whole end tag of another name", "</b >\n- [t]: x", {"t"}),
+    ("tag of another name with text after it", "<b>x\n- [t]: x", set()),
+    ("tag of another name with no space before an attribute", "<b x='y'z>\n- [t]: x", set()),
+    ("tag of another name after a line of text", "foo\n<b>\n- [t]: x", set()),
+    ("pre element over a blank line", "<pre>\n\n[t]: x\n</pre>\n[a]: x", {"t"}),
+    ("script element ended on its own line", "<script>x</script>\n[t]: x", set()),
+    ("style element ended by another end tag", "<style\n\n[t]: x</PRE>\n[a]: x", {"t"}),
+    ("comment over a blank line", "<!-- x\n\n[t]: x\n-->\n[a]: x", {"t"}),
+    ("comment on one line", "<!-- x -->\n[t]: x", set()),
+    ("processing instruction", "<?x >\n\n[t]: x\n?>\n[a]: x", {"t"}),
+    ("declaration", "<!X\n\n[t]: x\n>\n[a]: x", {"t"}),
+    ("CDATA section", "<![CDATA[ > \n\n[t]: x\n]]>\n[a]: x", {"t"}),
+    ("CDATA in small letters", "<![cdata[\n- [t]: x", set()),
+    ("HTML block that the end of its block quote closes", "> <!--\n[t]: x", set()),
+    ("HTML block that the next list item closes", "- <div>\n- [t]: x", set()),
+    ("fenced code block marker in an HTML block", "<div>\n```\n\n[t]: x", set()),
+    ("tag in a fenced code block", "```\n<!--\n```\n[t]: x", set()),
     ("fenced code block", "```\n[t]: x\n```", {"t"}),
     ("fenced code block of tildes", "~~~\n[t]: x\n~~~", {"t"}),
     ("fenced code block after three spaces", "   ```\n[t]: x\n```", {"t"}),
@@ -2782,10 +2849,10 @@ UNSURE_DEFINITIONS = [
     ("closing run with spaces and a tab after it", "```\n[t]: x\n```  \t\n[a]: x", {"t"}),
     ("closing run after three spaces", "```\n[t]: x\n   ```\n[a]: x", {"t"}),
     ("run after four spaces in a fenced code block", "```\n    ```\n[t]: x", {"t"}),
-    ("backtick run with a backtick after it", "```x`\n[t]: x", set()),
+    ("backtick run with a backtick after it", "```x`\n[t]: x", {"t"}),
     ("tilde run with a backtick after it", "~~~x`\n[t]: x\n~~~", {"t"}),
     ("run after four spaces", "    ```\n[t]: x", set()),
-    ("run of two backticks", "``\n[t]: x\n``", set()),
+    ("run of two backticks", "``\n[t]: x\n``", {"t"}),
     ("label across a line break", "[a\nb]: x", set()),
     ("label across a line break after other text", "x [a\nb]: x", {"a b"}),
     ("label continued on the next block quote line", "> [a\n> b]: x", set()),
@@ -3165,7 +3232,7 @@ def stated_definitions(text):
     """(start, key) for each definition-like text of page `text` as README states: each
     label that a "[" no backslash escapes, one with an even run of backslashes before it,
     opens and ":" follows, with the label as `stated_label` reads it."""
-    opened = stated_definition_lines(text)[1]
+    opened = stated_opened(text)
     for start, c in enumerate(text):
         run = 0
         while c == "[" and run < start and text[start - 1 - run] == "\\":
@@ -3183,32 +3250,135 @@ def stated_defined_labels(text):
     return {key for _, key in stated_definitions(text)}
 
 
-def stated_unsure_labels(text):
-    """The labels page `text` defines on no definition line as README states: those of
-    `stated_defined_labels` whose every definition-like text has its "[" anywhere but at
-    the start of a line, or of the text of the block quotes and list items that hold the
-    line, after at most three spaces, outside a fenced code block."""
-    starts = stated_definition_lines(text)[0]
-    sure, keys = set(), set()
-    for start, key in stated_definitions(text):
-        (sure if start in starts else keys).add(key)
-    return keys - sure
+# The elements CommonMark 0.31.2 lists as opening an HTML block up to a blank line.
+STATED_BLOCK_ELEMENTS = frozenset(
+    "address article aside base basefont blockquote body caption center col colgroup dd "
+    "details dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 "
+    "h2 h3 h4 h5 h6 head header hr html iframe legend li link main menu menuitem nav "
+    "noframes ol optgroup option p param search section summary table tbody td tfoot th "
+    "thead title tr track ul".split())
 
 
-def stated_definition_lines(text):
-    """(starts, opened) for page `text` as README states the definition line rule: the
-    offset of each "[" that stands on a definition line, and for each line the block quotes
-    and list items open after it, outermost first, the page read line by line with a count
-    of each run rather than the checker's patterns."""
-    starts = set()
+def stated_whole_tag(text):
+    """Whether `text` is one whole start or end tag as CommonMark reads one, and nothing
+    else, read a character at a time."""
+    ascii_word = string.ascii_letters + string.digits
+
+    def over(at, among):
+        while at < len(text) and text[at] in among:
+            at += 1
+        return at
+
+    closing = text.startswith("</")
+    at = 2 if closing else 1
+    if text[:1] != "<" or not ascii_letter_at(text, at):
+        return False
+    at = over(at, ascii_word + "-")
+    while not closing:
+        name = over(at, " ")
+        if name == at or not (ascii_letter_at(text, name) or text[name:name + 1] in ("_", ":")):
+            break
+        at = over(name, ascii_word + "_.:-")
+        equals = over(at, " ")
+        if text[equals:equals + 1] != "=":
+            continue
+        value = over(equals + 1, " ")
+        if text[value:value + 1] in ("'", '"'):
+            at = text.find(text[value], value + 1) + 1
+            if not at:
+                return False
+        else:
+            at = value
+            while at < len(text) and text[at] not in " \"'=<>`":
+                at += 1
+            if at == value:
+                return False
+    at = over(at, " ")
+    if not closing and text[at:at + 1] == "/":
+        at += 1
+    return text[at:] == ">"
+
+
+def stated_html_block(text, in_paragraph):
+    """What ends the HTML block that `text`, a line from its first character that is no
+    space to its last, opens, as README states: the texts one of which the line that ends it
+    holds, none of them where a blank line ends it; None where it opens none."""
+    small = "".join(c.lower() if c in string.ascii_uppercase else c for c in text)
+    raw_text = ("pre", "script", "style", "textarea")
+    for name in raw_text:
+        if small.startswith("<" + name) and small[len(name) + 1:][:1] in ("", " ", ">"):
+            return [f"</{other}>" for other in raw_text]
+    for opening, close in (("<!--", "-->"), ("<?", "?>"), ("<![CDATA[", "]]>")):
+        if text.startswith(opening):
+            return [close]
+    if text.startswith("<!") and ascii_letter_at(text, 2):
+        return [">"]
+    if small.startswith("<"):
+        name = at = 2 if small.startswith("</") else 1
+        while small[at:at + 1].isascii() and small[at:at + 1].isalnum():
+            at += 1
+        if small[name:at] in STATED_BLOCK_ELEMENTS and (
+                small[at:at + 1] in ("", " ", ">") or small.startswith("/>", at)):
+            return []
+    return [] if not in_paragraph and stated_whole_tag(text) else None
+
+
+def stated_definition_end(text, start):
+    """Where the definition at text[start] in the text of a paragraph, its lines with no
+    space at either end, ends, past its line break, or None where none stands there."""
+    def gap(at):
+        broken = False
+        while text[at:at + 1] == " " or text[at:at + 1] == "\n" and not broken:
+            broken = broken or text[at] == "\n"
+            at += 1
+        return at
+
+    def line_end(at):
+        while text[at:at + 1] == " ":
+            at += 1
+        return at + 1 if text[at:at + 1] in ("", "\n") else None
+
+    def closed(at, close, never):
+        while at < len(text) and text[at] != close:
+            if text[at] in never:
+                return None
+            at += 2 if text[at] == "\\" else 1
+        return at + 1 if at < len(text) else None
+
+    at = stated_label_end(text, start)
+    if at is None or text[at:at + 1] != ":" or not stated_label_key(text[start + 1:at - 1]):
+        return None
+    first = at = gap(at + 1)
+    if text[at:at + 1] == "<":
+        at = closed(at + 1, ">", "<\n")
+        if at is None:
+            return None
+    else:
+        while at < len(text) and text[at] not in " \n":
+            at += 1
+        if at == first:
+            return None
+    title = gap(at)
+    if title > at and text[title:title + 1] in ("'", '"', "("):
+        close = ")" if text[title] == "(" else text[title]
+        end = closed(title + 1, close, "(" if close == ")" else "")
+        if end is not None and line_end(end) is not None:
+            return line_end(end)
+    return line_end(at)
+
+
+def stated_opened(text):
+    """For each line of page `text`, the block quotes and list items open after it,
+    outermost first, as README states them for a label that runs over a line break, with
+    no paragraph and no HTML block read: the page read line by line with a count of each
+    run rather than the checker's patterns."""
     opened = []
     held_open = []  # the open block quotes and list items, outermost first
     fence = None  # the character and length of the run that opened the open block, and
     # how many block quotes and list items hold it
     lone_marker = False  # the last list item opened holds only the line of its marker
-    offset = 0
     for raw in text.split("\n"):
-        line, origin = stated_tab_columns(raw)
+        line, _ = stated_tab_columns(raw)
         end = len(line)
         while end and line[end - 1] == " ":
             end -= 1
@@ -3250,7 +3420,6 @@ def stated_definition_lines(text):
                 run += 1
             if first - pos <= 3 and run >= fence[1] and first + run >= end:
                 fence = None
-            offset += len(raw) + 1
             opened.append(list(held_open))
             continue
         while first < end and first - pos <= 3:
@@ -3292,11 +3461,191 @@ def stated_definition_lines(text):
                 run += 1
             if run >= 3 and not (line[first] == "`" and "`" in line[first + run:]):
                 fence = (line[first], run, len(held_open))
-            elif line[first] == "[":
-                starts.add(offset + origin[first])
-        offset += len(raw) + 1
         opened.append(list(held_open))
-    return starts, opened
+    return opened
+
+
+def stated_unsure_labels(text):
+    """The labels page `text` defines on no definition line as README states: those of
+    `stated_defined_labels` whose every definition-like text has its "[" anywhere but at
+    the start of a line, or of the text of the block quotes and list items that hold the
+    line, after at most three spaces, outside a fenced code block and an HTML block, on a
+    line that continues no paragraph holding other text than definitions before it, the
+    page read line by line with a count of each run rather than the checker's patterns."""
+    starts = set()
+    held_open = []  # the open block quotes and list items, outermost first
+    fence = None  # the character and length of the run that opened the open block, and
+    # how many block quotes and list items hold it
+    html_block = None  # the texts that end the open HTML block, and how many hold it
+    paragraph = []  # (offset, text) for each line of the open paragraph, the offset that of
+    # its first character where at most three spaces stand before it, None otherwise
+    lone_marker = False  # the last list item opened holds only the line of its marker
+    offset = 0
+
+    def other_text():
+        """Closes the paragraph, noting its definition lines: whether it holds more."""
+        lines, whole = list(paragraph), "\n".join(words for _, words in paragraph)
+        paragraph.clear()
+        at = 0
+        while at < len(whole):
+            if whole[at] == "[":
+                starts.add(lines[whole[:at].count("\n")][0])
+            end = stated_definition_end(whole, at) if whole[at] == "[" else None
+            if end is None:
+                return True
+            at = end
+        return False
+
+    for raw in text.split("\n"):
+        # The line with each tab read as the spaces up to the next column that is a
+        # multiple of four, and for each of its columns the offset in `raw` it comes from.
+        line, origin = "", []
+        for i, c in enumerate(raw):
+            width = 4 - len(line) % 4 if c == "\t" else 1
+            line += " " * width if c == "\t" else c
+            origin += [i] * width
+        end = len(line)
+        while end and line[end - 1] == " ":
+            end -= 1
+        line_offset, offset = offset, offset + len(raw) + 1
+
+        def text_start(at):
+            while at < end and line[at] == " ":
+                at += 1
+            return at
+
+        def run_at(at):
+            run = 1
+            while line[at + run:at + run + 1] == line[at]:
+                run += 1
+            return run
+
+        def thematic(at):
+            rest = line[at:end]
+            return (rest[:1] in ("*", "-", "_") and rest.count(rest[0]) >= 3
+                    and not rest.replace(rest[0], "").strip(" "))
+
+        def fence_at(at):
+            run = run_at(at)
+            return line[at] in "`~" and run >= 3 and not (
+                line[at] == "`" and "`" in line[at + run:])
+
+        def heading_at(at):
+            return (line[at] == "#" and run_at(at) <= 6
+                    and line[at + run_at(at):at + run_at(at) + 1] in ("", " "))
+
+        def marker_end(at):
+            """Where the list item marker at line[at] ends, or None."""
+            digits = 0
+            while line[at + digits:at + digits + 1] in tuple("0123456789"):
+                digits += 1
+            if line[at] in "-+*":
+                after = at + 1
+            elif 1 <= digits <= 9 and line[at + digits:at + digits + 1] in (".", ")"):
+                after = at + digits + 1
+            else:
+                return None
+            return after if after >= end or line[after] == " " else None
+
+        pos = held = 0
+        while held < len(held_open):
+            first = text_start(pos)
+            kind = held_open[held]
+            if first >= end:
+                if kind == "quote":  # a blank rest holds no block quote
+                    break
+            elif kind == "quote":
+                if first - pos > 3 or line[first] != ">":
+                    break
+                pos = first + 1
+                if line[pos:pos + 1] == " ":
+                    pos += 1
+            elif first - pos >= kind:
+                pos += kind
+            else:
+                break
+            held += 1
+        first = text_start(pos)
+        holds_all = held == len(held_open)
+        if paragraph and first < end:
+            near = first - pos <= 3
+            words = (line_offset + origin[first] if near else None, line[first:end])
+            if near and holds_all and words[1] in (
+                    "=" * len(words[1]), "-" * len(words[1])):
+                if other_text():
+                    continue
+                if not thematic(first):
+                    paragraph.append(words)
+                    continue
+            after = marker_end(first) if near else None
+            opens_item = after is not None and not (holds_all and (
+                after >= end or line[first] in string.digits and int(line[first:after - 1]) != 1))
+            if not near or not (
+                    line[first] == ">" or opens_item or thematic(first) or fence_at(first)
+                    or heading_at(first)
+                    or stated_html_block(line[first:end], True) is not None):
+                paragraph.append(words)
+                continue
+        if paragraph:
+            other_text()
+        alone, lone_marker = lone_marker, False
+        if not holds_all:
+            del held_open[held:]
+            if fence is not None and fence[2] > held:
+                fence = None
+            if html_block is not None and html_block[1] > held:
+                html_block = None
+        elif alone and first >= end:
+            held_open.pop()
+        if fence is not None:
+            run = 0
+            while line[first + run:first + run + 1] == fence[0]:
+                run += 1
+            if first - pos <= 3 and run >= fence[1] and first + run >= end:
+                fence = None
+            continue
+        if html_block is not None:
+            small = line[pos:].lower()
+            if (any(close in small for close in html_block[0]) if html_block[0]
+                    else first >= end):
+                html_block = None
+            continue
+        while first < end and first - pos <= 3 and not thematic(first):
+            if line[first] == ">":
+                held_open.append("quote")
+                pos = first + 1
+                if line[pos:pos + 1] == " ":
+                    pos += 1
+            else:
+                after = marker_end(first)
+                if after is None:
+                    break
+                gap = text_start(after) - after
+                if text_start(after) >= end:
+                    lone_marker = True
+                    column = after + 1
+                elif gap <= 4:
+                    column = after + gap
+                else:
+                    column = after + 1
+                held_open.append(column - pos)
+                pos = column
+            first = text_start(pos)
+        if first >= end or first - pos > 3 or thematic(first) or heading_at(first):
+            continue
+        closes = stated_html_block(line[first:end], False)
+        if fence_at(first):
+            fence = (line[first], run_at(first), len(held_open))
+        elif closes is None:
+            paragraph.append((line_offset + origin[first], line[first:end]))
+        elif not any(close in line[first:].lower() for close in closes):
+            html_block = (closes, len(held_open))
+    if paragraph:
+        other_text()
+    sure, keys = set(), set()
+    for start, key in stated_definitions(text):
+        (sure if start in starts else keys).add(key)
+    return keys - sure
 
 
 def stated_name_form(checker, line, any_space=True, labels=None, html_block=False,
@@ -3725,19 +4074,23 @@ def test_the_stated_label_rule_reads_every_generated_line_as_the_checker_does():
 # other text before a "[" or a run, runs of backticks and tildes of each length that opens
 # or closes a fenced code block or does neither, brackets, a colon, a backslash and letters,
 # block quote and list item markers with and without the spaces after them, a marker of ten
-# digits, and thematic breaks.
+# digits, thematic breaks, headings, lines of text, titles, and what opens and ends each kind
+# of HTML block.
 DEFINITION_LINE_PIECES = [
     *"\n\n[]:`~\t\\tax", " ", "   ", "    ", "``", "```", "````", "~~~", "~~~~", "[t]: x",
     "\n```\n", "\n~~~\n", "\n[a]: x\n", *">-*+", "> ", "- ", "* ", "+ ", "1. ", "2) ",
     "10. ", "     ", "1234567890. ", "- - -", "* * *", "\n> ```\n", "\n- ```\n",
+    "\n", "\n", "\n\n", "\nfoo\n", "\n[b]: y\n", "\n[t]:\n", "\n> ", "\n---\n", "\n===\n", *"=_#",
+    "# ", *"'\"()", "\n<div>\n", "</DIV>", "\n<b x='y'>\n", "</b>", "<b/>", "<!--", "-->", "<?",
+    "?>", "<!A", "<![CDATA[", "]]>", "<pre>", "</pre>", "<script", "</script>", "<",
 ]
 DEFINITION_PAGES_GENERATED = 100_000
 
 
 def test_the_stated_definition_line_rule_reads_every_generated_page_as_the_checker_does():
     # The definition line rule is stated in words in README and the script's description,
-    # and the checker reads it with FENCE and its own scan; a clause that drifted from them,
-    # such as a run shorter than the one that opened a block closing it, or a run after four
+    # and the checker reads it with its patterns and its own scan; a clause that drifted from
+    # them, such as a run shorter than the one that opened a block closing it, or a run after four
     # spaces opening one, would leave the cases above passing. Of the labels a page defines,
     # those it defines on no definition line are a part.
     checker = load_checker()
@@ -4162,9 +4515,22 @@ def test_a_line_of_many_labels_the_page_defines_is_read_in_linear_time():
     (lambda n: "- * " * (n // 2) + "\n" * (n // 2) + "[d]: x", set()),
     # 50,000 nested block quotes, then 50,000 lines that hold the first, 150,007 characters.
     (lambda n: ">" * (n // 2) + "\n>" * (n // 2) + "\n[d]: x", set()),
+    # An HTML block of 100,000 definitions, 700,006 characters.
+    (lambda n: "<div>\n" + "[d]: x\n" * n, {"d"}),
+    # A paragraph of 100,000 definition-like lines after text, 700,004 characters.
+    (lambda n: "foo\n" + "[d]: x\n" * n, {"d"}),
+    # A paragraph of 100,000 definitions, 700,000 characters.
+    (lambda n: "[d]: x\n" * n, set()),
+    # 100,000 definitions, each under a run of "=" that is the text after them, 1,100,000
+    # characters.
+    (lambda n: "[d]: x\n=\n=\n" * n, set()),
+    # A tag of 100,000 attributes that no ">" ends, 200,009 characters.
+    (lambda n: "<b" + " x" * n + "\n[d]: x", {"d"}),
 ], ids=["a fenced code block of definitions", "a fenced code block of shorter runs",
         "a fenced code block of definitions in a block quote",
-        "nested list items held by blank lines", "nested block quotes"])
+        "nested list items held by blank lines", "nested block quotes",
+        "an HTML block of definitions", "a paragraph of definition-like lines after text",
+        "a paragraph of definitions", "definitions under runs of =", "a tag of attributes"])
 def test_definition_lines_are_read_in_linear_time(page, unsure):
     # Each line of a page is read once for the definition line rule, a line blank after the
     # markers it holds passing over the list items it holds up to the next block quote in
