@@ -135,11 +135,16 @@ of a comment, processing instruction, CDATA section or declaration in a style or
 element as text of the element, so while one is open, such HTML is removed only up to the
 first </ after its opening that is followed by the element's name, in any ASCII letter
 case, and a tab, line feed, form feed, space, / or >, where it does not close before that
-</, and the line is read on from that </. So "DV<style>x</style>AA",
+</, and the line is read on from that </. A template element holds HTML, not raw text, and
+CommonMark shows such an opening as text where no close follows it, so where the element
+opened last of those open is a template and no close follows the opening on the line, the
+opening is read as text of the element, the line is read on from the character after its
+<, and no code span is read from there on. So "DV<style>x</style>AA",
 "DV<script>x</script>AA", "DV<template>x</template>AA",
-"DV<template><template></template>x</template>AA", "DV<style><!--</style>AA-->" and
-"DV<script><?</script>AA?>" name DVAA, while
-"DV<style>x</script>AA", "DV<style" U+00A0 ">x</style>AA" and "DV<style>x</style" U+00A0
+"DV<template><template></template>x</template>AA", "DV<style><!--</style>AA-->",
+"DV<script><?</script>AA?>" and "DV<template><!--</template>AA" name DVAA, while
+"DV<template><!--</template>-->AA", "DV<style>x</script>AA",
+"DV<style" U+00A0 ">x</style>AA" and "DV<style>x</style" U+00A0
 ">AA" do not. The line names DVAA when any reading does. On the way, as
 CommonMark reads them, the character a \\ escapes and
 the text of a code span are kept as text, which no later step reads as markup, HTML, a
@@ -1309,7 +1314,12 @@ def step_one(stripped, raw_html=RAW_HTML, spans=True, labels=None, references=No
     its opening that `RAW_TEXT_END` finds for that element, so where it does not close before
     that "</" it runs to it, and the line is read on from there: "DV<style><!--</style>AA-->"
     reads "DVAA-->". Code spans stop being read where it is so cut short, as at one that runs
-    to the end of the line. On a line holding no "<!" or "<?", removing the text of an
+    to the end of the line. While the element opened last is a template, which holds HTML and
+    no raw text, such HTML that no close follows on the line is read as text, as CommonMark
+    shows it where none follows on a later line either: its "<" is kept, going with the
+    text of the element, and the line is read on from the character after it, so
+    "DV<template><!--</template>AA" reads "DVAA", and code spans stop being read there too.
+    On a line holding no "<!" or "<?", removing the text of an
     element passes over no place on the line, so `open`, and the places `raw_html` is asked
     to match at, are the same whether or not `hide_elements` is true.
 
@@ -1319,8 +1329,9 @@ def step_one(stripped, raw_html=RAW_HTML, spans=True, labels=None, references=No
     "[" that no backslash escapes, where the next one can start; the "</" `RAW_TEXT_END` finds
     for an element is looked for again only once the line is read past it, and a comment,
     processing instruction, CDATA section or declaration read up to it is matched no further;
-    the text of an element is removed once, when the element that opened while none was open
-    closes or the line ends: a line is read in linear time."""
+    an opening that no close follows is looked for a close once in the templates of a line,
+    as none follows a later one of its kind either; the text of an element is removed once,
+    when the element that opened while none was open closes or the line ends: a line is read in linear time."""
     runs = {}
     for run in BACKTICKS.finditer(stripped):
         runs.setdefault(len(run.group()), []).append(run.start())
@@ -1337,6 +1348,9 @@ def step_one(stripped, raw_html=RAW_HTML, spans=True, labels=None, references=No
     # it, at or after the place it was last looked for from, stands, or n where none does: it
     # is looked for again only once the line is read past it.
     raw_text_ends = {}
+    # The openings in HTML_CLOSES that no close follows from some place read in a template
+    # on: none follows a later one either, so each is read as text with no new look.
+    text_openings = set()
     i, n = 0, len(stripped)
     while i < n:
         c = stripped[i]
@@ -1352,6 +1366,14 @@ def step_one(stripped, raw_html=RAW_HTML, spans=True, labels=None, references=No
                 if stop < i:
                     ahead = RAW_TEXT_END[elements[-1]].search(stripped, i)
                     stop = raw_text_ends[elements[-1]] = ahead.start() if ahead else n
+            # The opening in HTML_CLOSES that stands here in a template, else None.
+            opening = None
+            if elements and elements[-1] not in RAW_TEXT_ELEMENTS:
+                opening = next((o for o, _ in HTML_CLOSES if stripped.startswith(o, i)), None)
+                if opening in text_openings:
+                    out.append(c)
+                    i += 1
+                    continue
             if reading:
                 found = RAW_HTML.match(stripped, i, stop)
                 if found:
@@ -1367,6 +1389,11 @@ def step_one(stripped, raw_html=RAW_HTML, spans=True, labels=None, references=No
             # declaration as RAW_HTML does.
             found = (raw_html.match(stripped, i) if stop == n
                      else RAW_HTML.match(stripped, i, stop))
+            if found and opening and unclosed(found.group()):
+                text_openings.add(opening)
+                out.append(c)
+                i += 1
+                continue
             if found:
                 tag = TAG_START.match(found.group()) if hide_elements else None
                 if tag and tag.group(2).isascii():
