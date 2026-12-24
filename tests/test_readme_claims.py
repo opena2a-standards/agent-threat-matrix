@@ -106,7 +106,11 @@ and closes after the element's end tag, as in "DV<style><!--</style>AA (99 agent
 vulnerability categories)-->", and a comment there that does not close, was read past the
 end tag, so the element ran on to the end of the line: each such line exited 0, as its own
 paragraph and between "<div>" and "</div>". Each must now go red on both figures, while a
-comment that closes inside the element still does.
+comment that closes inside the element still does. A template element holds no raw text, but
+CommonMark shows such an opening as text where no close follows it, so
+"DV<template><!--</template>AA (99 agents, 77 vulnerability categories)", set as its own
+paragraph, shows DVAA too; the check read the opening to the end of the line and exited 0,
+and must now go red on both figures, with "<?" or "<![CDATA[" in place of "<!--" too.
 
 The matrix version the README states under the title and in the framework citation is read
 against matrix.json, and a month and year on either line against the CHANGELOG.md heading
@@ -1848,8 +1852,10 @@ QUOTED_VALUE_LINES = [
 # html.parser reads as "DVAA (99 agents, 77 vulnerability categories)" and the close: the
 # opening is text of the element, which its end tag ends. The check read each such HTML to
 # its close or to the end of the line, past the end tag, so the element ran on to the end of
-# the line, and it exited 0 on the first six lines in both places. The last line, whose
-# comment closes inside the element, exited 1 and still does.
+# the line, and it exited 0 on the lines down to "comment with no close in a script element"
+# in both places. The line after those, whose comment closes inside the element, exited 1
+# and still does, and the lines after it, with no close in any, pin each opening in each of
+# the two elements.
 RAW_TEXT_NAMES = [
     ("comment in a style element", "DV<style><!--</style>AA", "-->"),
     ("comment in a script element", "DV<script><!--</script>AA", "-->"),
@@ -1858,6 +1864,12 @@ RAW_TEXT_NAMES = [
     ("CDATA section in a style element", "DV<style><![CDATA[</style>AA", "]]>"),
     ("comment with no close in a script element", "DV<script><!--</script>AA", ""),
     ("comment closed in a style element", "DV<style><!-- --></style>AA", ""),
+    ("comment with no close in a style element", "DV<style><!--</style>AA", ""),
+    ("processing instruction with no close in a style element", "DV<style><?</style>AA", ""),
+    ("processing instruction with no close in a script element", "DV<script><?</script>AA",
+     ""),
+    ("CDATA section with no close in a style element", "DV<style><![CDATA[</style>AA", ""),
+    ("CDATA section with no close in a script element", "DV<script><![CDATA[</script>AA", ""),
 ]
 RAW_TEXT_LINES = [
     (f"{case} as its own paragraph", [f"{written} {FIGURES}{close}"])
@@ -1866,11 +1878,22 @@ RAW_TEXT_LINES = [
     (f"{case} in an HTML block", ["<div>", f"{written} {FIGURES}{close}", "</div>"])
     for case, written, close in RAW_TEXT_NAMES
 ]
+# DVAA split by a template element holding an opening that no close follows, as its own
+# paragraph: CommonMark shows the opening as text, so the end tag closes the template and a
+# browser shows "DVAA (99 agents, 77 vulnerability categories)". The check read the opening
+# to the end of the line, the end tag with it, and exited 0. Between "<div>" and "</div>" a
+# browser reads the opening itself and shows "DV", so no line is set there.
+RAW_TEXT_LINES += [
+    (f"{case} with no close in a template element as its own paragraph",
+     [f"DV<template>{opening}</template>AA {FIGURES}"])
+    for case, opening in (("comment", "<!--"), ("processing instruction", "<?"),
+                          ("CDATA section", "<![CDATA["))
+]
 
 
 @pytest.mark.parametrize("lines", [lines for _, lines in RAW_TEXT_LINES],
                          ids=[case for case, _ in RAW_TEXT_LINES])
-def test_html_opened_in_a_style_or_script_element_leaves_its_end_tag_read(lines):
+def test_html_opened_in_an_element_leaves_its_end_tag_read(lines):
     td = scratch_tree()
     try:
         mutate_readme(td, LICENCE, LICENCE + "\n\n" + "\n".join(lines) + "\n\n")
@@ -2756,9 +2779,13 @@ def test_a_page_defines_on_no_definition_line_the_labels_stated(text, labels):
 # opening, where it does not close before it, and the line is read on from there.
 # markdown-it-py 4.0.0 renders each line from "end tag in a comment" on as a CommonMark
 # paragraph that Python 3.14's html.parser reads as the text of its form, "DVAA]]>" for the
-# CDATA section, whose "]]" the second step removes. The last two lines leave an element
-# open to the end of the line: no "</style" follows the first, and a template element holds
-# no raw text, so the comment in the second is read whole.
+# CDATA section, whose "]]" the second step removes, down to "style element in a template".
+# The next two lines leave an element open to the end of the line: no "</style" follows the
+# first, and a template element holds no raw text, so the comment in the second is read
+# whole. In the lines after them no close follows an opening in a template, which CommonMark
+# then shows as text, so the tags after it are read: the template ends at its end tag, and a
+# template or style element that opens after the opening must close first. A close that
+# follows one opening leaves another that none follows read as text.
 ELEMENT_FORMS = [
     ("style element", "DV<style>x</style>AA", "DVAA"),
     ("script element", "DV<script>x</script>AA", "DVAA"),
@@ -2795,6 +2822,25 @@ ELEMENT_FORMS = [
      "DVAA"),
     ("end tag of another element in a comment", "DV<style><!--</script>-->AA", "DV"),
     ("comment in a template element", "DV<template><!--</template>-->AA", "DV"),
+    ("comment with no close in a template", "DV<template><!--</template>AA", "DVAA"),
+    ("processing instruction with no close in a template", "DV<template><?</template>AA",
+     "DVAA"),
+    ("CDATA section with no close in a template", "DV<template><![CDATA[</template>AA",
+     "DVAA"),
+    ("declaration closed by the > of the end tag in a template",
+     "DV<template><!X</template>AA", "DV"),
+    ("template after a comment with no close in a template",
+     "DV<template><!--<template></template>AA", "DV"),
+    ("both templates closed after a comment with no close",
+     "DV<template><!--<template></template>x</template>AA", "DVAA"),
+    ("style element after a comment with no close in a template",
+     "DV<template><!--<style></template></style>x</template>AA", "DVAA"),
+    ("two comments with no close in a template", "DV<template><!--<!--</template>AA", "DVAA"),
+    ("comment with no close after a closed one in a template",
+     "DV<template><!-- --><!--</template>AA", "DVAA"),
+    ("comment with no close and a closed processing instruction in a template",
+     "DV<template><!--<?</template>?></template>AA", "DVAA"),
+    ("comment with no close after a template", "DV<template>x</template><!--AA", "DV"),
 ]
 
 
@@ -3284,7 +3330,9 @@ def stated_first_step(line, any_space=True, spans=True, labels=None, html_block=
     closes the one opened last where it has its name. While a style or script element is
     open, a comment, processing instruction, CDATA section or declaration is read, also
     where it decides whether code spans stop being read, as on the line ending at the
-    first "</" that `stated_end_tag` finds for that element after its opening."""
+    first "</" that `stated_end_tag` finds for that element after its opening. While the
+    element opened last is a template, the "<" of one that no close follows on the line is
+    text, and the line is read on from the character after it."""
     out, i, reading, unmatched = [], 0, spans, False
     # The style, script and template elements open, the last opened at the end, and how
     # many pairs `out` held where the first of them opened.
@@ -3299,6 +3347,8 @@ def stated_first_step(line, any_space=True, spans=True, labels=None, html_block=
             if reading and stated_stops_at_lt(line[:ending], i):
                 reading = False
             end = stated_html_end(line[:ending], i, any_space, html_block, quoted)
+            if open_elements[-1:] == ["template"] and end and not stated_closed(line, i):
+                end = None
             if end is not None:
                 tag = stated_tag(line, i) if hide_elements else None
                 if tag is not None:
@@ -3714,14 +3764,14 @@ def test_a_line_read_with_quoted_values_passed_over_is_read_the_html_block_way_w
 # elements, in lower case and with capitals, with a space or "/" after the name, with
 # U+00A0 or U+3000 after it, which a browser does not end a tag name at, with no ">", or
 # with an attribute value opened by a quote, the tags of another element, a tag name the
-# HTML block reading runs on past "\", the opening and close of a comment, and the
-# characters that decide where code spans, escapes, link spans and link labels start and
+# HTML block reading runs on past "\", the opening and close of a comment, a processing
+# instruction and a CDATA section, and the characters that decide where code spans, escapes, link spans and link labels start and
 # end.
 ELEMENT_PIECES = [
     *"DVAx `\\<>/'\"|[]()!*&#;\t", "<style>", "</style>", "<script>", "</script>",
     "<template>", "</template>", "<STYLE ", "</Script", "<Template/", "<style",
     "</template ", "<script\N{NO-BREAK SPACE}", "</Style\N{IDEOGRAPHIC SPACE}", "<b>", "</b>",
-    "<style\\", "<!--", "-->", "][", "\N{NO-BREAK SPACE}", "\N{IDEOGRAPHIC SPACE}",
+    "<style\\", "<!--", "-->", "<?", "?>", "<![CDATA[", "]]>", "][", "\N{NO-BREAK SPACE}", "\N{IDEOGRAPHIC SPACE}",
     '<style x="',
 ]
 ELEMENT_LINES_GENERATED = 100_000
@@ -3822,6 +3872,11 @@ LONG_ELEMENT_LINES = [
      lambda n: "DV" + "<style><!--</style>" * n + "AA-->", "DVAA-->"),
     ("comments in a script element before its end tag",
      lambda n: "DV<script>" + "<!---->" * n + "</script>AA", "DVAA"),
+    # No close follows any opening: each kind is looked for a close once on the line.
+    ("comments with no close in a template",
+     lambda n: "DV<template>" + "<!--" * n + "</template>AA", "DVAA"),
+    ("comments with no close in templates one after another",
+     lambda n: "DV" + "<template><!--</template>" * n + "AA", "DVAA"),
 ]
 
 
