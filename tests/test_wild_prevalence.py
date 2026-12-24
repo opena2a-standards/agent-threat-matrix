@@ -344,6 +344,46 @@ def test_s20_refuses_a_read_date_that_is_not_a_calendar_date(tree, read, period)
     ], proc.stderr
 
 
+def _days_from_today(days: int) -> str:
+    return (date.today() + timedelta(days=days)).isoformat()
+
+
+# A period that ends before the read passes S19 whatever the day of the run, so a read later
+# than that day would carry a period that has not ended past the closed-period check.
+S20_LATER = [
+    ("the day after the run", lambda: _days_from_today(1), lambda: None),
+    ("the day after the run with a period that ends on the day of the run", lambda: _days_from_today(1),
+     lambda: {"start": _days_from_today(-30), "end": _days_from_today(0)}),
+    ("2099 with a period that ends the day before it", lambda: "2099-01-01",
+     lambda: {"start": "2098-12-01", "end": "2098-12-31"}),
+    ("2099", lambda: "2099-01-01", lambda: None),
+]
+
+
+@pytest.mark.parametrize("read,period", [pytest.param(r, p, id=name) for name, r, p in S20_LATER])
+def test_s20_refuses_a_read_date_later_than_today(tree, read, period):
+    read = read()
+    matrix = load(tree)
+    _read_on(read, period())(matrix)
+    dump(tree, matrix)
+    render_stix(tree)
+    proc = run_validator(tree)
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert proc.stderr.splitlines() == [
+        "FAIL: matrix.json does not validate (1 finding(s)):",
+        f"  - S20 wildPrevalenceSource.read: {read} is later than today, {today()}",
+    ], proc.stderr
+
+
+def test_validator_accepts_a_read_on_the_day_of_the_run(tree):
+    matrix = load(tree)
+    _read_on(today(), {"start": _days_from_today(-30), "end": _days_from_today(-1)})(matrix)
+    dump(tree, matrix)
+    render_stix(tree)
+    proc = run_validator(tree)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
 def test_validator_accepts_a_read_on_29_february_of_a_leap_year(tree):
     matrix = load(tree)
     _read_on("2024-02-29", {"start": "2024-01-01", "end": "2024-01-31"})(matrix)
