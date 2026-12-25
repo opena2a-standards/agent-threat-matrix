@@ -106,6 +106,12 @@ Standard library only, no network. Two passes:
         compares a period's ``end`` with ``read`` only when ``read`` is a calendar
         date; a ``read`` later than today would let a period that has not ended pass
         S19
+   - S21 published-technique-ids.json holds one block per released version, each the
+        ``version`` and the ``ids`` it published. Every id in any block is in
+        matrix.json (a deprecated technique keeps its record there, so it counts),
+        each block holds every id of the block before it, and technique-ids.json
+        lists every id of the last block. The check reads no git history, so it does
+        not see an id taken out of the blocks as well
 
 Exit 0 when everything holds, 1 otherwise.
 """
@@ -126,6 +132,7 @@ MATRIX = ROOT / "matrix.json"
 SCHEMA = ROOT / "schema" / "threat-matrix-v1.2.schema.json"
 READINESS = ROOT / "schema" / "consumer-readiness.json"
 TECHNIQUE_IDS = ROOT / "technique-ids.json"
+PUBLISHED_IDS = ROOT / "published-technique-ids.json"
 STIX_BUNDLE = ROOT / "stix" / "agent-threat-matrix-bundle.json"
 STIX_GENERATOR = ROOT / "scripts" / "generate_stix.py"
 EVIDENCE_GAPS = ROOT / "evidence-gaps.json"
@@ -402,6 +409,57 @@ def resolve_matrix_commit(commit: str, listed, errors: list) -> str:
     return "ids match matrix.json at that commit"
 
 
+def published_blocks_fault(published):
+    """Why published-technique-ids.json does not hold the blocks S21 reads, or None."""
+    releases = published.get("releases") if isinstance(published, dict) else None
+    if not isinstance(releases, list) or not releases:
+        return "releases is not a list of one or more blocks"
+    versions = set()
+    for index, block in enumerate(releases):
+        version = block.get("version") if isinstance(block, dict) else None
+        if not isinstance(version, str) or not version:
+            return f"releases[{index}] has no version"
+        if version in versions:
+            return f"releases[{index}] repeats version {version}"
+        versions.add(version)
+        ids = block.get("ids")
+        if not isinstance(ids, list) or not ids or not all(isinstance(tid, str) for tid in ids):
+            return f"releases[{index}] (version {version}) ids is not a list of one or more technique ids"
+    return None
+
+
+def published_findings(ids: set, technique_ids_file, errors: list) -> None:
+    """S21: every published id is still in matrix.json, in each later block and in
+    technique-ids.json. ``ids`` are the technique ids of matrix.json."""
+    name = PUBLISHED_IDS.name
+    published, cause = read_json(PUBLISHED_IDS)
+    if cause is not None:
+        errors.append(f"S21 {name} is missing or does not parse: {cause}")
+        return
+    fault = published_blocks_fault(published)
+    if fault:
+        errors.append(f"S21 {name}: {fault}")
+        return
+    releases = published["releases"]
+    first = {}
+    for block in releases:
+        for tid in block["ids"]:
+            first.setdefault(tid, block["version"])
+    for tid in sorted(set(first) - ids):
+        errors.append(f"S21 {tid}: published in version {first[tid]} but absent from matrix.json; a "
+                      f"published id is never deleted, so keep its record and set status to deprecated")
+    for before, after in zip(releases, releases[1:]):
+        for tid in sorted(set(before["ids"]) - set(after["ids"])):
+            errors.append(f"S21 {tid}: {name} lists it in version {before['version']} but not in "
+                          f"version {after['version']}, the next block")
+    listed = technique_ids_file.get("ids") if isinstance(technique_ids_file, dict) else None
+    if isinstance(listed, list):  # S8 reports a technique-ids.json without a list
+        last = releases[-1]
+        for tid in sorted(tid for tid in set(last["ids"]) if tid not in listed):
+            errors.append(f"S21 {tid}: published in version {last['version']}, the last block of {name}, "
+                          f"but absent from technique-ids.json")
+
+
 def validation_values(technique: dict) -> list:
     """The values a technique's dvaaValidation lists: the text between its commas, trimmed."""
     value = technique.get("dvaaValidation")
@@ -605,6 +663,8 @@ def semantic_checks(matrix: dict, readiness: dict, technique_ids_file, pages: di
             errors.append(f"S11 technique-ids.json matrixCommit {commit!r} is not a 40-hex commit sha")
         else:
             commit_note = resolve_matrix_commit(commit, listed, errors)
+
+    published_findings(ids, technique_ids_file, errors)
 
     for family in matrix["attackClasses"]:
         for tid in family.get("techniques", []):

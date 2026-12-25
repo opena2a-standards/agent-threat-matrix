@@ -19,6 +19,7 @@ agent-threat-matrix/
 ├── EVIDENCE_AUDIT.md         # Evidence tier justification for every technique
 ├── matrix.json               # Machine-readable matrix (full data)
 ├── technique-ids.json        # The technique id list, checked against matrix.json
+├── published-technique-ids.json  # The technique ids each release published
 ├── schema/                   # JSON Schema for matrix.json and the consumer-readiness gate
 ├── stix/                     # STIX 2.1 bundle rendered from matrix.json
 ├── tactics/                  # One file per tactic (kill chain stage)
