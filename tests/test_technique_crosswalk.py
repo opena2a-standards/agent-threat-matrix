@@ -1,5 +1,6 @@
-"""crosswalks/technique-crosswalk.json is rendered from matrix.json, technique-ids.json and
-vendor/, and scripts/check_technique_crosswalk.py fails when it is not.
+"""crosswalks/technique-crosswalk.json is rendered from matrix.json, technique-ids.json,
+vendor/ and mappings/hackmyagent-checks.json, and scripts/check_technique_crosswalk.py fails
+when it is not, or when the mapping file and the vendored check list do not hold the same ids.
 
 Each failing case copies the files the rendering reads into a scratch root, breaks one rule
 there, and runs the shipped check on that root, so the committed tree is never written. A
@@ -27,7 +28,9 @@ CHECKER = ROOT / "scripts" / "check_technique_crosswalk.py"
 CROSSWALK = "crosswalks/technique-crosswalk.json"
 AIIS = "vendor/aiis-signatures/crosswalks/technique-signatures.json"
 RETIRED = "vendor/aiis-signatures/retired-ids.yaml"
-INPUTS = ("matrix.json", "technique-ids.json", "vendor", CROSSWALK,
+MAPPING = "mappings/hackmyagent-checks.json"
+CHECK_IDS = "vendor/hackmyagent/check-ids.json"
+INPUTS = ("matrix.json", "technique-ids.json", "vendor", "mappings", CROSSWALK,
           "scripts/build_technique_crosswalk.py", "scripts/check_technique_crosswalk.py")
 TOP_LEVEL = ["schemaVersion", "generated", "matrix", "inputs", "byTechnique", "byHmaCheck",
              "byOasbControl", "byAiisSignature", "byDvaaScenario", "byPayload", "unjoined",
@@ -168,17 +171,265 @@ def test_the_file_has_its_format_and_dates_from_its_inputs():
         assert list(doc[view]) == sorted(doc[view]), view
 
 
-def test_every_relation_is_null_and_every_payload_column_is_not_assessed():
+def test_every_payload_column_is_not_assessed():
     doc = read(ROOT, CROSSWALK)
-    for view in ("byHmaCheck", "byOasbControl", "byAiisSignature", "byDvaaScenario"):
-        for entries in doc[view].values():
-            assert entries and all(e["relation"] is None for e in entries), view
     assert {e["attackPayloads"]["hackmyagent"] for e in doc["byTechnique"].values()} == {None}
     assert {e["attackPayloads"]["agentpwn"] for e in doc["byTechnique"].values()} == {None}
     assert doc["byPayload"] == {"agentpwn": None, "hackmyagent": None}
     assert doc["unjoined"]["payloadsInNoTechnique"] == {"agentpwn": None, "hackmyagent": None}
     assert [n["column"] for n in doc["notAssessed"]] == ["attackPayloads.agentpwn",
                                                          "attackPayloads.hackmyagent"]
+
+
+def test_a_view_with_no_mapping_file_keeps_every_relation_null():
+    doc = read(ROOT, CROSSWALK)
+    for view in ("byOasbControl", "byAiisSignature", "byDvaaScenario"):
+        for entries in doc[view].values():
+            assert entries and all(e["relation"] is None for e in entries), view
+
+
+def edges(doc: dict) -> dict:
+    """{(check id, technique id): relation} for every entry of byHmaCheck."""
+    return {(check, entry["techniqueId"]): entry["relation"]
+            for check, entries in doc["byHmaCheck"].items() for entry in entries}
+
+
+def stated(mapping: dict) -> dict:
+    """{(check id, technique id): relation} as the mapped entries of the mapping file state."""
+    out = {}
+    for check, entry in mapping["checks"].items():
+        if entry["status"] == "mapped":
+            out.update({(check, tid): "related" for tid in entry.get("relatedTechniqueIds", [])})
+            out[(check, entry["techniqueId"])] = "primary"
+    return out
+
+
+def test_the_relation_of_a_check_is_the_one_the_mapping_file_states():
+    found, mapping = edges(read(ROOT, CROSSWALK)), read(ROOT, MAPPING)
+    assert {edge: relation for edge, relation in found.items() if relation} == stated(mapping)
+    assert set(found.values()) <= {None, "primary", "related"}
+    assert sum(1 for relation in found.values() if relation == "primary") >= 82
+
+
+def test_the_mapping_file_holds_one_entry_for_each_vendored_check_id():
+    mapping, ids = read(ROOT, MAPPING), read(ROOT, CHECK_IDS)["checkIds"]
+    assert sorted(mapping["checks"]) == sorted(ids) and len(set(ids)) == len(ids)
+    statuses = [entry["status"] for entry in mapping["checks"].values()]
+    assert set(statuses) <= {"mapped", "no-technique", "unassessed"}
+    assert 0 <= statuses.count("unassessed") <= mapping["unassessedCeiling"]
+    # The tool status ids report on the scanner's own run and are the technique of no finding.
+    status_ids = [i for i in ids if i.startswith(("FIX-", "SCAN-")) or i == "SEM-LLM-NOT-ANALYZED"]
+    assert len(status_ids) == 11
+    for check in status_ids:
+        assert mapping["checks"][check]["status"] == "no-technique", check
+        assert mapping["checks"][check]["reason"].endswith("."), check
+
+
+def test_a_related_technique_carries_the_related_relation(tree):
+    matrix = read(tree, "matrix.json")
+    technique(matrix, "T-1001")["hmaChecks"].append("AGENT-CRED-001")
+    write(tree, "matrix.json", matrix)
+    mapping = read(tree, MAPPING)
+    primary = mapping["checks"]["AGENT-CRED-001"]["techniqueId"]
+    mapping["checks"]["AGENT-CRED-001"]["relatedTechniqueIds"] = ["T-1001"]
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert read(tree, CROSSWALK)["byHmaCheck"]["AGENT-CRED-001"] == [
+        {"techniqueId": "T-1001", "relation": "related"},
+        {"techniqueId": primary, "relation": "primary"}]
+
+
+def test_a_vendored_check_id_with_no_mapping_entry_fails_and_is_named(tree):
+    ids = read(tree, CHECK_IDS)
+    ids["checkIds"].append("NEWCHECK-001")
+    write(tree, CHECK_IDS, ids)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X10 {MAPPING} has no entry for check NEWCHECK-001, which {CHECK_IDS} lists; add one "
+        f"with a status of mapped, no-technique, unassessed"]
+
+
+def test_a_mapping_entry_for_an_id_the_vendored_list_dropped_fails_and_is_named(tree):
+    ids = read(tree, CHECK_IDS)
+    ids["checkIds"].remove("SCAN-001")
+    write(tree, CHECK_IDS, ids)
+    build(tree)
+    assert "SCAN-001" in read(tree, MAPPING)["checks"]
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X10 {MAPPING} holds an entry for check SCAN-001, which is not in {CHECK_IDS}; remove "
+        f"the entry"]
+
+
+def test_an_absent_mapping_file_fails(tree):
+    (tree / MAPPING).unlink()
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [f"X1 cannot render {CROSSWALK}: {MAPPING}: absent"]
+
+
+def test_a_check_id_with_two_mapping_entries_fails(tree):
+    path = tree / MAPPING
+    text = path.read_text(encoding="utf-8")
+    entry = '    "SCAN-001": {\n      "status": "unassessed"\n    },\n'
+    path.write_text(text.replace('  "checks": {\n', '  "checks": {\n' + entry, 1),
+                    encoding="utf-8")
+    # json.loads keeps one of the two entries and says nothing.
+    assert sorted(read(tree, MAPPING)["checks"]) == sorted(json.loads(text)["checks"])
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X1 cannot render {CROSSWALK}: {MAPPING}: an object holds the key 'SCAN-001' twice"]
+
+
+@pytest.mark.parametrize("entry, problem", [
+    ({"status": "assessed"}, "has no status of mapped, no-technique, unassessed"),
+    ({"techniqueId": "T-3006"}, "has no status of mapped, no-technique, unassessed"),
+    ("mapped", "has no status of mapped, no-technique, unassessed"),
+    ({"status": "mapped"}, "is mapped and has no string techniqueId"),
+    ({"status": "mapped", "techniqueId": "T-3006", "relatedTechniqueIds": "T-1001"},
+     "relatedTechniqueIds is not a list of strings"),
+])
+def test_a_mapping_entry_the_rendering_cannot_read_fails(tree, entry, problem):
+    mapping = read(tree, MAPPING)
+    mapping["checks"]["AGENT-CRED-001"] = entry
+    write(tree, MAPPING, mapping)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X1 cannot render {CROSSWALK}: {MAPPING}: AGENT-CRED-001 {problem}"]
+
+
+@pytest.mark.parametrize("entry, problem", [
+    ({"status": "unassessed", "techniqueId": "T-3006"},
+     "is unassessed and carries keys such an entry does not: techniqueId"),
+    ({"status": "no-technique"}, "is no-technique and its reason None is not one line of text"),
+    ({"status": "no-technique", "reason": "  "},
+     "is no-technique and its reason '  ' is not one line of text"),
+    ({"status": "no-technique", "reason": "One.\nTwo."},
+     "is no-technique and its reason 'One.\\nTwo.' is not one line of text"),
+    ({"status": "mapped", "techniqueId": "T-3006", "note": "x", "reason": "y"},
+     "is mapped and carries keys such an entry does not: note, reason"),
+    ({"status": "mapped", "techniqueId": "T-3006", "relatedTechniqueIds": ["T-3006"]},
+     "relatedTechniqueIds names its techniqueId T-3006"),
+])
+def test_a_mapping_entry_that_is_not_of_its_status_form_fails(tree, entry, problem):
+    mapping = read(tree, MAPPING)
+    assert mapping["checks"]["AGENT-CRED-001"] == {"status": "mapped", "techniqueId": "T-3006"}
+    mapping["checks"]["AGENT-CRED-001"] = entry
+    mapping["unassessedCeiling"] += 1  # Room for the case that leaves the entry unassessed.
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [f"X10 {MAPPING} AGENT-CRED-001 {problem}"]
+
+
+def test_a_related_technique_named_twice_fails(tree):
+    matrix = read(tree, "matrix.json")
+    technique(matrix, "T-1001")["hmaChecks"].append("AGENT-CRED-001")
+    write(tree, "matrix.json", matrix)
+    mapping = read(tree, MAPPING)
+    mapping["checks"]["AGENT-CRED-001"]["relatedTechniqueIds"] = ["T-1001", "T-1001"]
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X10 {MAPPING} AGENT-CRED-001 relatedTechniqueIds names T-1001 twice"]
+
+
+@pytest.mark.parametrize("field, value", [("techniqueId", "T-9999"),
+                                          ("relatedTechniqueIds", ["T-9999"])])
+def test_a_technique_id_in_the_mapping_file_that_is_not_a_technique_fails(tree, field, value):
+    mapping = read(tree, MAPPING)
+    mapping["checks"]["AGENT-CRED-001"][field] = value
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X11 {MAPPING} AGENT-CRED-001 {field}: technique T-9999 is not in technique-ids.json"]
+
+
+@pytest.mark.parametrize("field, value", [("techniqueId", "T-1001"),
+                                          ("relatedTechniqueIds", ["T-1001"])])
+def test_a_mapped_technique_that_does_not_list_the_check_fails(tree, field, value):
+    assert "AGENT-CRED-001" not in technique(read(tree, "matrix.json"), "T-1001")["hmaChecks"]
+    mapping = read(tree, MAPPING)
+    mapping["checks"]["AGENT-CRED-001"][field] = value
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X11 {MAPPING} AGENT-CRED-001 {field}: technique T-1001 does not list AGENT-CRED-001 "
+        f"in its hmaChecks in matrix.json"]
+
+
+def test_a_check_no_technique_lists_cannot_be_mapped(tree):
+    mapping = read(tree, MAPPING)
+    check_id = read(tree, CROSSWALK)["unjoined"]["hmaChecksInNoTechnique"][0]
+    mapping["checks"][check_id] = {"status": "mapped", "techniqueId": "T-1001"}
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X11 {MAPPING} {check_id} techniqueId: technique T-1001 does not list {check_id} in "
+        f"its hmaChecks in matrix.json"]
+
+
+def test_more_unassessed_entries_than_the_ceiling_fails(tree):
+    mapping = read(tree, MAPPING)
+    unassessed = sum(1 for e in mapping["checks"].values() if e["status"] == "unassessed")
+    mapping["unassessedCeiling"] = unassessed
+    write(tree, MAPPING, mapping)
+    assert check(tree).returncode == 0
+    mapping["checks"]["AGENT-CRED-001"] = {"status": "unassessed"}
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X12 {MAPPING} holds {unassessed + 1} unassessed entries, above its unassessedCeiling "
+        f"of {unassessed}; give an entry a status of mapped or no-technique"]
+
+
+def test_a_new_check_id_entered_as_unassessed_needs_room_under_the_ceiling(tree):
+    ids = read(tree, CHECK_IDS)
+    ids["checkIds"].append("NEWCHECK-001")
+    write(tree, CHECK_IDS, ids)
+    mapping = read(tree, MAPPING)
+    unassessed = sum(1 for e in mapping["checks"].values() if e["status"] == "unassessed")
+    mapping["unassessedCeiling"] = unassessed
+    mapping["checks"]["NEWCHECK-001"] = {"status": "unassessed"}
+    write(tree, MAPPING, mapping)
+    build(tree)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert [line.split()[0] for line in proc.stdout.splitlines()] == ["X12"]
+    mapping["checks"]["NEWCHECK-001"] = {
+        "status": "no-technique", "reason": "It reports on the scanner's own run."}
+    write(tree, MAPPING, mapping)
+    proc = check(tree)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize("value", [None, "281", 281.0, True, -1])
+def test_a_ceiling_that_is_not_a_whole_number_from_0_fails(tree, value):
+    mapping = read(tree, MAPPING)
+    mapping["unassessedCeiling"] = value
+    write(tree, MAPPING, mapping)
+    proc = check(tree)
+    assert proc.returncode == 1
+    assert proc.stdout.splitlines() == [
+        f"X12 {MAPPING} unassessedCeiling {value!r} is not a whole number from 0"]
 
 
 def test_one_changed_byte_in_the_crosswalk_fails(tree):
@@ -190,8 +441,9 @@ def test_one_changed_byte_in_the_crosswalk_fails(tree):
     proc = check(tree)
     assert proc.returncode == 1
     assert violations(proc, "X1") == [
-        f"X1 {CROSSWALK} differs from a fresh rendering of matrix.json, technique-ids.json and "
-        f"vendor/ (first difference at line {text[:m.start(1)].count(chr(10)) + 1}); run "
+        f"X1 {CROSSWALK} differs from a fresh rendering of matrix.json, technique-ids.json, "
+        f"vendor/ and {MAPPING} (first difference at line "
+        f"{text[:m.start(1)].count(chr(10)) + 1}); run "
         f"python3 scripts/build_technique_crosswalk.py"]
 
 
@@ -351,7 +603,6 @@ def test_a_payload_column_beside_no_mapping_file_fails(tree):
 
 
 def test_a_null_payload_column_beside_its_mapping_file_fails(tree):
-    (tree / "mappings").mkdir()
     (tree / "mappings" / "agentpwn-payloads.json").write_text("{}\n", encoding="utf-8")
     proc = check(tree)
     assert proc.returncode == 1
@@ -638,6 +889,7 @@ DVAA = "vendor/damn-vulnerable-ai-agent/expected-checks.json"
 GIT_PIN = "vendor/aiis-signatures/VENDOR.json"
 PACKAGE_PIN = "vendor/hackmyagent/VENDOR.json"
 SIGNATURE = "AIIS-ATTR-EXFIL-URL-01"
+CHECK_MAPPING = MAPPING
 
 # (input, path to the string, whether it is the key at that path, its place in the line, the
 # rules other than X1 that the same edit fails)
@@ -660,6 +912,9 @@ NOT_TEXT = [
      f"{SIGNATURE} relatedTechniqueIds[0]", []),
     (DVAA, ["a2a-agent-noauth"], True, "scenario name", []),
     (DVAA, ["a2a-agent-noauth", 0], False, "a2a-agent-noauth[0]", []),
+    (CHECK_MAPPING, ["checks", "AGENT-CRED-001"], True, "checks key", []),
+    (CHECK_MAPPING, ["checks", "AGENT-CRED-001", "techniqueId"], False,
+     "AGENT-CRED-001 techniqueId", []),
 ]
 
 

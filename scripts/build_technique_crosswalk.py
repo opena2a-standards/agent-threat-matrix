@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Render crosswalks/technique-crosswalk.json from matrix.json, technique-ids.json and vendor/.
+"""Render crosswalks/technique-crosswalk.json from matrix.json, technique-ids.json, vendor/
+and mappings/.
 
 The crosswalk joins every technique in matrix.json to the HackMyAgent checks and OASB-1
 controls the technique lists, the AIIS signatures that name it, and the DVAA scenarios that
@@ -20,6 +21,11 @@ Inputs, all read from the repository tree:
     ``retired-ids.yaml``, byte-exact copies;
   - ``vendor/damn-vulnerable-ai-agent/expected-checks.json``, generated from the
     scenarios' own ``expected-checks.json`` files.
+- ``mappings/hackmyagent-checks.json``: the mapping file that states the technique of each
+  HackMyAgent check. ``checks`` holds one entry per check id, each with a ``status``:
+  ``mapped`` (with ``techniqueId`` and an optional ``relatedTechniqueIds`` list),
+  ``no-technique`` (with a ``reason``) or ``unassessed``. An object in the file that holds
+  one key twice is not of the shape read here, so no id has two entries;
 - the existence of ``mappings/<producer>-payloads.json``, the producer mapping files that
   fill the payload columns. None exists yet.
 
@@ -40,9 +46,11 @@ The document, keys in this order:
   and ``attackPayloads`` per producer.
 - ``byHmaCheck``, ``byOasbControl``, ``byAiisSignature``, ``byDvaaScenario``: the reverse
   views, holding each id that joins at least one technique. Each entry names a
-  ``techniqueId`` and carries ``relation``. No producer mapping file exists, so every
-  ``relation`` is null: the entry is a coverage edge that may be counted, never the
-  technique of a finding.
+  ``techniqueId`` and carries ``relation``. In ``byHmaCheck``, the entry of a ``mapped``
+  check under its ``techniqueId`` carries ``primary``, and its entry under each of its
+  ``relatedTechniqueIds`` carries ``related``. Every other ``relation`` is null, in
+  ``byHmaCheck`` and in the three other views, which have no mapping file: the entry is a
+  coverage edge that may be counted, never the technique of a finding.
 - ``byPayload``: per producer, null while its mapping file does not exist.
 - ``unjoined``: the ids an input names that join no technique: OASB-1 controls, check ids a
   DVAA scenario expects, HackMyAgent check ids, and payloads per producer (null while the
@@ -73,7 +81,7 @@ from pathlib import Path, PurePosixPath
 
 # The docstring's first line, held apart so --help still works under python3 -OO.
 DESCRIPTION = ("Render crosswalks/technique-crosswalk.json from matrix.json, "
-               "technique-ids.json and vendor/.")
+               "technique-ids.json, vendor/ and mappings/.")
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = "crosswalks/technique-crosswalk.json"
@@ -93,6 +101,16 @@ PAYLOAD_IDS = f"{VENDOR}/{HMA}/payload-ids.json"
 AIIS_CROSSWALK = f"{VENDOR}/{AIIS}/crosswalks/technique-signatures.json"
 AIIS_RETIRED = f"{VENDOR}/{AIIS}/retired-ids.yaml"
 DVAA_EXPECTED = f"{VENDOR}/{DVAA}/expected-checks.json"
+
+# The mapping file that states the technique of each HackMyAgent check, the statuses an entry
+# takes, and the relation each status gives an edge of byHmaCheck.
+CHECK_MAPPING = "mappings/hackmyagent-checks.json"
+STATUS_MAPPED = "mapped"
+STATUS_NO_TECHNIQUE = "no-technique"
+STATUS_UNASSESSED = "unassessed"
+STATUSES = (STATUS_MAPPED, STATUS_NO_TECHNIQUE, STATUS_UNASSESSED)
+RELATION_PRIMARY = "primary"
+RELATION_RELATED = "related"
 
 # Payload producers: the mapping file that fills the producer's column, and the vendored id
 # list its payload ids resolve against (None: no list is vendored for that producer).
@@ -297,6 +315,62 @@ def vendored_scenarios(root: Path) -> dict:
     return out
 
 
+def unique_keys(rel: str):
+    """A json.loads ``object_pairs_hook`` that raises InputError when an object holds one key
+    twice. json.loads alone keeps the last of the two and says nothing."""
+    def hook(pairs: list) -> dict:
+        out = {}
+        for key, value in pairs:
+            if key in out:
+                raise InputError(rel, f"an object holds the key {key!r} twice")
+            out[key] = value
+        return out
+    return hook
+
+
+def read_check_mapping(root: Path) -> dict:
+    """The parsed mappings/hackmyagent-checks.json, of the shape the rendering reads: an object
+    whose ``checks`` is an object of entries, each an object with a ``status`` of STATUSES, a
+    ``mapped`` one with a string ``techniqueId`` and, when present, a ``relatedTechniqueIds``
+    list of strings. No object in the file holds a key twice."""
+    rel = CHECK_MAPPING
+    try:
+        mapping = json.loads(read_bytes(root, rel).decode("utf-8"),
+                             object_pairs_hook=unique_keys(rel))
+    except UnicodeDecodeError as exc:
+        raise InputError(rel, f"not valid UTF-8 ({exc.reason} at byte {exc.start})") from None
+    except ValueError as exc:
+        raise InputError(rel, f"not valid JSON ({exc})") from None
+    if not isinstance(mapping, dict):
+        raise InputError(rel, "is not a JSON object")
+    checks = mapping.get("checks")
+    if not isinstance(checks, dict):
+        raise InputError(rel, "checks is not an object")
+    for check, entry in checks.items():
+        require_text(check, rel, "checks key")
+        status = entry.get("status") if isinstance(entry, dict) else None
+        if not isinstance(status, str) or status not in STATUSES:
+            raise InputError(rel, f"{check} has no status of {', '.join(STATUSES)}")
+        if status == STATUS_MAPPED:
+            if not isinstance(entry.get("techniqueId"), str):
+                raise InputError(rel, f"{check} is {STATUS_MAPPED} and has no string techniqueId")
+            require_text(entry["techniqueId"], rel, f"{check} techniqueId")
+            string_list(entry.get("relatedTechniqueIds", []), rel,
+                        f"{check} relatedTechniqueIds")
+    return mapping
+
+
+def check_relations(mapping: dict) -> dict:
+    """{(check id, technique id): relation} for the ``mapped`` entries of the mapping file."""
+    relations = {}
+    for check, entry in mapping["checks"].items():
+        if entry["status"] == STATUS_MAPPED:
+            for tid in entry.get("relatedTechniqueIds", []):
+                relations[(check, tid)] = RELATION_RELATED
+            relations[(check, entry["techniqueId"])] = RELATION_PRIMARY
+    return relations
+
+
 def not_assessed_reason(producer: str) -> str:
     mapping = PAYLOAD_PRODUCERS[producer]["mapping"]
     return (f"{mapping} does not exist; this column, byPayload.{producer} and "
@@ -323,6 +397,7 @@ def build(root: Path) -> dict:
     oasb_ids = vendored_oasb_controls(root)
     signatures = vendored_signatures(root)
     scenarios = vendored_scenarios(root)
+    relations = check_relations(read_check_mapping(root))
 
     # A producer whose mapping file does not exist has no payload column: null, never [].
     payloads = {producer: None for producer in sorted(PAYLOAD_PRODUCERS)}
@@ -350,7 +425,8 @@ def build(root: Path) -> dict:
             "attackPayloads": dict(payloads),
         }
         for check in checks:
-            by_check.setdefault(check, []).append({"techniqueId": tid, "relation": None})
+            by_check.setdefault(check, []).append(
+                {"techniqueId": tid, "relation": relations.get((check, tid))})
         for control in controls:
             by_control.setdefault(control, []).append({"techniqueId": tid, "relation": None})
 

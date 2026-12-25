@@ -44,8 +44,8 @@ FILES = ("matrix.json", "technique-ids.json", "schema/threat-matrix-v1.2.schema.
 # matrix.json and the script has it rewrite; that check also reads related-projects.json and
 # docs/data-sources.md, listed above. And the pinned inputs under vendor/, which
 # scripts/build_technique_crosswalk.py renders the crosswalk from with matrix.json and
-# technique-ids.json.
-DIRS = ("techniques", "tactics", "vendor")
+# technique-ids.json, and the mapping file under mappings/, which the rendering reads too.
+DIRS = ("techniques", "tactics", "vendor", "mappings")
 SCRIPT = "scripts/pin_evidence_sources.py"
 STIX = "stix/agent-threat-matrix-bundle.json"
 CROSSWALK = "crosswalks/technique-crosswalk.json"

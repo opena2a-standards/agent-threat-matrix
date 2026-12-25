@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Check crosswalks/technique-crosswalk.json against a fresh rendering and the vendored inputs.
+"""Check crosswalks/technique-crosswalk.json against a fresh rendering and the vendored inputs,
+and mappings/hackmyagent-checks.json against the vendored check list.
 
 The crosswalk is derived content: ``scripts/build_technique_crosswalk.py`` renders it from
-``matrix.json``, ``technique-ids.json`` and the pinned inputs under ``vendor/``. This check
+``matrix.json``, ``technique-ids.json``, the pinned inputs under ``vendor/`` and the mapping
+file ``mappings/hackmyagent-checks.json``, which states the technique of each check. This check
 reads no network and asks git only which files X9 leaves out;
 ``scripts/check_vendor_integrity.py`` is the half that compares each vendored input with its
 source at the pin. It fails when any of these holds:
@@ -30,7 +32,21 @@ source at the pin. It fails when any of these holds:
      (sha512), ``read``, ``files`` and ``generate``;
 - X9 a file under ``vendor/<source>/`` is not ``VENDOR.json``, the source's generator
      (``generate.mjs`` or ``generate.py``, kept only by a source with ``generate``) or a
-     file listed in ``files``, or a listed file is absent.
+     file listed in ``files``, or a listed file is absent;
+- X10 an id in ``vendor/hackmyagent/check-ids.json`` has no entry in the mapping file's
+     ``checks``, or the mapping file holds an id that list does not: the line names the id.
+     An id cannot have two entries, as the rendering refuses an object that holds one key
+     twice, under X1. An entry is not of its status's form: ``mapped`` carries
+     ``techniqueId`` and may carry ``relatedTechniqueIds``, a list that names no id twice
+     and not the ``techniqueId``; ``no-technique`` carries ``reason``, one line of text;
+     ``unassessed`` carries nothing else;
+- X11 a technique id in the mapping file is not in ``technique-ids.json`` ``ids``, or a
+     ``mapped`` entry names a technique, as its ``techniqueId`` or among its
+     ``relatedTechniqueIds``, that does not list the check in its ``hmaChecks`` in
+     ``matrix.json``;
+- X12 the mapping file's ``unassessedCeiling`` is not a whole number from 0, or the file
+     holds more ``unassessed`` entries than it. The ceiling is lowered as entries are
+     assessed, so a new id needs a decision once no room is left under it.
 
 X9 judges what the repository can track. When the root is the top of a git work tree, it
 leaves out what ``git ls-files --others --ignored --exclude-standard`` lists, such as
@@ -43,6 +59,8 @@ Every id resolves against its own family's list, never a union and never by the 
 a payload id that equals no check id fails in a check column even though the payload list
 holds it. X2 to X7 are read from the committed file and, when it differs, from the fresh
 rendering too, so an id that does not resolve is named before the file is rendered again.
+X10 to X12 are read from the mapping file itself. They are left out when the mapping file,
+the vendored check list or ``technique-ids.json`` cannot be read, which X1 reports.
 
 Exit 0 when every rule holds, 1 otherwise, printing one line per violation, in which a
 surrogate code point is written as its escape. An optional argument names the repository
@@ -64,7 +82,8 @@ from pathlib import Path
 
 # The docstring's first line, held apart so --help still works under python3 -OO.
 DESCRIPTION = ("Check crosswalks/technique-crosswalk.json against a fresh rendering and the "
-               "vendored inputs.")
+               "vendored inputs, and mappings/hackmyagent-checks.json against the vendored "
+               "check list.")
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent
@@ -97,6 +116,13 @@ GIT_LOCATION_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FI
 
 COMMITTED = f"{B.OUTPUT}"
 FRESH = "the fresh rendering"
+CEILING = "unassessedCeiling"
+# The keys an entry of the mapping file may carry beside ``status``, per status.
+ENTRY_KEYS = {
+    B.STATUS_MAPPED: ("techniqueId", "relatedTechniqueIds"),
+    B.STATUS_NO_TECHNIQUE: ("reason",),
+    B.STATUS_UNASSESSED: (),
+}
 
 
 class Report:
@@ -438,6 +464,70 @@ def known_ids(root: Path, report: Report, render_failure: str = None):
     return known
 
 
+def check_mapping_entry(check: str, entry: dict, known: dict, listed, report: Report):
+    """The form of one entry of the mapping file (X10) and the technique ids it names (X11).
+    ``listed`` is {technique id: its hmaChecks}, or None when matrix.json cannot be read."""
+    rel, status = B.CHECK_MAPPING, entry["status"]
+    unknown = sorted(set(entry) - {"status", *ENTRY_KEYS[status]})
+    if unknown:
+        report.add(10, f"{rel} {check} is {status} and carries keys such an entry does not: "
+                       f"{', '.join(unknown)}")
+    if status == B.STATUS_NO_TECHNIQUE:
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip() or "\n" in reason:
+            report.add(10, f"{rel} {check} is {status} and its reason {reason!r} is not one "
+                           f"line of text")
+    if status != B.STATUS_MAPPED:
+        return
+    primary, related = entry["techniqueId"], entry.get("relatedTechniqueIds", [])
+    if primary in related:
+        report.add(10, f"{rel} {check} relatedTechniqueIds names its techniqueId {primary}")
+    for tid in sorted({tid for tid in related if related.count(tid) > 1}):
+        report.add(10, f"{rel} {check} relatedTechniqueIds names {tid} twice")
+    for field, tid in [("techniqueId", primary)] + [("relatedTechniqueIds", t) for t in related]:
+        if tid not in known["techniques"]:
+            report.add(11, f"{rel} {check} {field}: technique {tid} is not in "
+                           f"{B.TECHNIQUE_IDS}")
+        elif listed is not None and check not in listed.get(tid, ()):
+            report.add(11, f"{rel} {check} {field}: technique {tid} does not list {check} in "
+                           f"its hmaChecks in {B.MATRIX}")
+
+
+def check_mapping(root: Path, known: dict, report: Report, render_failure: str = None):
+    """X10 to X12 over mappings/hackmyagent-checks.json. The rendering reads the file through
+    the same reader, so a failure equal to ``render_failure`` is already on the rendering's
+    line and is not reported again."""
+    rel = B.CHECK_MAPPING
+    try:
+        mapping = B.read_check_mapping(root)
+    except B.InputError as exc:
+        if str(exc) != render_failure:
+            report.add(10, f"cannot read the mapping file: {exc}")
+        return
+    try:
+        listed = {tid: checks for tid, (checks, _) in
+                  B.matrix_techniques(B.read_object(root, B.MATRIX)).items()}
+    except B.InputError:
+        listed = None  # The rendering reads matrix.json first, so X1 names this failure.
+    checks = mapping["checks"]
+    for check in sorted(known["checks"] - set(checks)):
+        report.add(10, f"{rel} has no entry for check {check}, which {B.CHECK_IDS} lists; add "
+                       f"one with a status of {', '.join(B.STATUSES)}")
+    for check in sorted(set(checks) - known["checks"]):
+        report.add(10, f"{rel} holds an entry for check {check}, which is not in "
+                       f"{B.CHECK_IDS}; remove the entry")
+    for check in sorted(checks):
+        check_mapping_entry(check, checks[check], known, listed, report)
+    ceiling = mapping.get(CEILING)
+    unassessed = sum(1 for entry in checks.values() if entry["status"] == B.STATUS_UNASSESSED)
+    if isinstance(ceiling, bool) or not isinstance(ceiling, int) or ceiling < 0:
+        report.add(12, f"{rel} {CEILING} {ceiling!r} is not a whole number from 0")
+    elif unassessed > ceiling:
+        report.add(12, f"{rel} holds {unassessed} {B.STATUS_UNASSESSED} entries, above its "
+                       f"{CEILING} of {ceiling}; give an entry a status of {B.STATUS_MAPPED} "
+                       f"or {B.STATUS_NO_TECHNIQUE}")
+
+
 def first_difference(a: bytes, b: bytes) -> int:
     left, right = a.split(b"\n"), b.split(b"\n")
     for lineno, (x, y) in enumerate(zip(left, right), 1):
@@ -464,7 +554,8 @@ def run(root: Path) -> list:
         report.add(1, f"{COMMITTED} is absent; run python3 scripts/build_technique_crosswalk.py")
     elif fresh is not None and committed != fresh:
         report.add(1, f"{COMMITTED} differs from a fresh rendering of {B.MATRIX}, "
-                      f"{B.TECHNIQUE_IDS} and {B.VENDOR}/ (first difference at line "
+                      f"{B.TECHNIQUE_IDS}, {B.VENDOR}/ and {B.CHECK_MAPPING} (first difference "
+                      f"at line "
                       f"{first_difference(committed, fresh)}); run "
                       f"python3 scripts/build_technique_crosswalk.py")
 
@@ -486,6 +577,7 @@ def run(root: Path) -> list:
     if known is not None:
         for label, doc in documents:
             check_document(root, label, doc, known, report)
+        check_mapping(root, known, report, render_failure)
     return report.ordered()
 
 
@@ -508,7 +600,8 @@ def main(argv: list) -> int:
     if violations:
         return 1
     print(f"OK: {COMMITTED} matches a fresh rendering, every id resolves in its own family, "
-          f"and every vendored input is pinned and listed")
+          f"every vendored input is pinned and listed, and {B.CHECK_MAPPING} holds one entry "
+          f"for each vendored check id")
     return 0
 
 

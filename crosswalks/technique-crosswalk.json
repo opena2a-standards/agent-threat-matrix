@@ -1683,7 +1683,7 @@
     "AGENT-CRED-001": [
       {
         "techniqueId": "T-3006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "AUTH-001": [
@@ -1751,43 +1751,43 @@
     "CRED-002": [
       {
         "techniqueId": "T-3001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "CRED-003": [
       {
         "techniqueId": "T-3001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "CRED-004": [
       {
         "techniqueId": "T-3001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "DEP-001": [
       {
         "techniqueId": "T-9006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "DEP-002": [
       {
         "techniqueId": "T-9006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "DEP-003": [
       {
         "techniqueId": "T-9006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "DEP-004": [
       {
         "techniqueId": "T-9006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "ENV-001": [
@@ -1849,109 +1849,109 @@
     "FAKETOOL-001": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-002": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-003": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-004": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-005": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-006": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-007": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-008": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-009": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "FAKETOOL-010": [
       {
         "techniqueId": "T-4007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-001": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-002": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-003": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-004": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-005": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-006": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-007": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "GATEWAY-008": [
       {
         "techniqueId": "T-6003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "HEARTBEAT-001": [
@@ -1967,61 +1967,61 @@
     "HEARTBEAT-002": [
       {
         "techniqueId": "T-6005",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "HEARTBEAT-003": [
       {
         "techniqueId": "T-6005",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "HEARTBEAT-004": [
       {
         "techniqueId": "T-6005",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "HEARTBEAT-005": [
       {
         "techniqueId": "T-6005",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "HEARTBEAT-006": [
       {
         "techniqueId": "T-6005",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "HEARTBEAT-007": [
       {
         "techniqueId": "T-6005",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "INJ-001": [
       {
         "techniqueId": "T-7002",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "INJ-002": [
       {
         "techniqueId": "T-7002",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "INJ-003": [
       {
         "techniqueId": "T-7002",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "INTEGRITY-001": [
       {
         "techniqueId": "T-9001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "IO-001": [
@@ -2075,61 +2075,61 @@
     "LIFECYCLE-001": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-002": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-003": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-004": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-005": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-006": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-007": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-008": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-009": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "LIFECYCLE-010": [
       {
         "techniqueId": "T-7007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "MCP-001": [
@@ -2153,13 +2153,13 @@
     "MCP-002": [
       {
         "techniqueId": "T-5003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "MCP-003": [
       {
         "techniqueId": "T-5003",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "MCP-011": [
@@ -2341,61 +2341,61 @@
     "PARSE-001": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-002": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-003": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-004": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-005": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-006": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-007": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-008": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-009": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PARSE-010": [
       {
         "techniqueId": "T-2009",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERM-001": [
@@ -2411,73 +2411,73 @@
     "PERM-002": [
       {
         "techniqueId": "T-4001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERM-003": [
       {
         "techniqueId": "T-4001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-001": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-002": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-003": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-004": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-005": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-006": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-007": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-008": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-009": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PERSIST-010": [
       {
         "techniqueId": "T-6007",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PROMPT-001": [
@@ -2523,13 +2523,13 @@
     "PROMPT-003": [
       {
         "techniqueId": "T-2001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "PROMPT-004": [
       {
         "techniqueId": "T-2001",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "RAG-001": [
@@ -2717,13 +2717,13 @@
     "SKILL-006": [
       {
         "techniqueId": "T-6004",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "SOUL-OVERRIDE-001": [
       {
         "techniqueId": "T-2008",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "SUPPLY-001": [
@@ -2755,19 +2755,19 @@
     "SUPPLY-002": [
       {
         "techniqueId": "T-9006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "SUPPLY-003": [
       {
         "techniqueId": "T-9006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "SUPPLY-004": [
       {
         "techniqueId": "T-9006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "UNICODE-STEGO-001": [
@@ -2783,25 +2783,25 @@
     "UNICODE-STEGO-002": [
       {
         "techniqueId": "T-2006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "UNICODE-STEGO-003": [
       {
         "techniqueId": "T-2006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "UNICODE-STEGO-004": [
       {
         "techniqueId": "T-2006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "UNICODE-STEGO-005": [
       {
         "techniqueId": "T-2006",
-        "relation": null
+        "relation": "primary"
       }
     ],
     "WEBEXPOSE-001": [
@@ -2825,7 +2825,7 @@
     "WEBEXPOSE-002": [
       {
         "techniqueId": "T-1001",
-        "relation": null
+        "relation": "primary"
       }
     ]
   },

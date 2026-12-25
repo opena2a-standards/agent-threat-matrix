@@ -82,8 +82,9 @@ releases differ from `crosswalks/review.json`.
 [`technique-crosswalk.json`](technique-crosswalk.json) joins every technique in `matrix.json`
 to the HackMyAgent checks and OASB-1 controls it lists, the AIIS signatures that name it, and
 the DVAA scenarios that expect one of its checks. `scripts/build_technique_crosswalk.py`
-renders it from `matrix.json`, `technique-ids.json` and pinned copies of the external inputs
-under `vendor/`; it is never edited by hand.
+renders it from `matrix.json`, `technique-ids.json`, pinned copies of the external inputs
+under `vendor/` and the mapping file `mappings/hackmyagent-checks.json`; it is never edited by
+hand.
 
 Which checks cover a technique:
 
@@ -99,6 +100,13 @@ jq -c '[.byHmaCheck["CRED-001"][].techniqueId]' crosswalks/technique-crosswalk.j
 # ["T-3001","T-3003","T-3005","T-3006","T-5004"]
 ```
 
+Which technique a check's finding names, where the mapping file states one:
+
+```sh
+jq -c '[.byHmaCheck["AGENT-CRED-001"][] | select(.relation == "primary") | .techniqueId]' crosswalks/technique-crosswalk.json
+# ["T-3006"]
+```
+
 How to read it:
 
 - `byTechnique` holds, per technique, `hmaChecks`, `oasbControls`, `aiisSignatures`,
@@ -111,7 +119,11 @@ How to read it:
   Each entry names a `techniqueId` and carries `relation`. `relation: null` marks a coverage
   edge: it may be counted, but it is never the technique of a finding. A check can sit under
   several techniques, as `CRED-001` does under five, so it covers each of them and identifies
-  none. Every `relation` is `null` until a per-producer mapping file states one.
+  none. A `relation` is `null` until a per-producer mapping file states one. In `byHmaCheck`,
+  `mappings/hackmyagent-checks.json` states them: `primary` marks the technique of the check's
+  finding and `related` a technique the mapping file lists beside it. In `byOasbControl`,
+  `byAiisSignature` and `byDvaaScenario`, which have no mapping file, every `relation` is
+  `null`.
 - A column that is `null` was not assessed, because no source for it exists yet. `[]` was
   assessed and holds none. `notAssessed` names each `null` column and the reason; today these
   are the payload columns `attackPayloads.hackmyagent` and `attackPayloads.agentpwn`, which
@@ -123,6 +135,37 @@ How to read it:
 - `matrix` identifies `matrix.json` and `technique-ids.json` by sha256, `inputs` names each
   pinned source with the sha256 of each vendored file, and `generated` is the latest of
   `matrix.json` `updated` and the inputs' read dates.
+
+### The technique of each check
+
+[`mappings/hackmyagent-checks.json`](../mappings/hackmyagent-checks.json) is written by hand.
+Its `checks` object holds one entry for every id in `vendor/hackmyagent/check-ids.json`, and
+each entry carries a `status`:
+
+- `mapped`: the entry names the technique of the check's finding in `techniqueId`, and may
+  list other techniques in `relatedTechniqueIds`, the two field names the vendored AIIS
+  signature file uses. Each technique named lists the check in its `hmaChecks` in
+  `matrix.json`.
+- `no-technique`: the check was assessed and its finding names no technique. The entry gives
+  the `reason` in one sentence, as the ids that report on the scanner's own run do.
+- `unassessed`: no one has decided yet. Its edges in `byHmaCheck` stay `null`.
+
+The file was seeded from the crosswalk as it stood: a check that sat under exactly one
+technique is `mapped` to it, the tool status ids (`FIX-*`, `SCAN-*` and
+`SEM-LLM-NOT-ANALYZED`) are `no-technique`, and every other check is `unassessed`. A seeded
+`mapped` entry records where the check sat, and has not been assessed against the check
+itself.
+
+`unassessedCeiling` is the largest number of `unassessed` entries the file may hold. Lower it
+in the same change that assesses an entry, so that the count does not grow again.
+
+When a pin moves and `vendor/hackmyagent/check-ids.json` gains an id, add an entry for it;
+when the list loses an id, remove its entry. `python3 scripts/check_technique_crosswalk.py`
+fails, naming the id, while the two differ. It also fails while a technique id in the file is
+not in `technique-ids.json`, while a `mapped` entry names a technique that does not list the
+check, and while the file holds more `unassessed` entries than `unassessedCeiling`.
+
+### Verifying and refreshing
 
 To verify the file, run `python3 scripts/check_technique_crosswalk.py`. It renders the file
 again and fails when the committed copy differs, when an id does not resolve against its own
@@ -147,6 +190,7 @@ or later in those lines.
 To refresh a pin, open `vendor/<source>/VENDOR.json`. It states the pin (`commit` for a git
 source; `version` and `integrity` for the package), the date it was read, the files, and the
 command that writes them: `refresh` for byte-exact copies, `generate` for files a generator
-writes. Run that command at the new pin, set the pin and `read`, run
-`python3 scripts/build_technique_crosswalk.py`, and commit the vendored files, `VENDOR.json`
-and the crosswalk in one change.
+writes. Run that command at the new pin, set the pin and `read`, give each check id the pin
+adds an entry in `mappings/hackmyagent-checks.json` and remove the entry of each id it drops,
+run `python3 scripts/build_technique_crosswalk.py`, and commit the vendored files,
+`VENDOR.json`, the mapping file and the crosswalk in one change.
