@@ -64,8 +64,9 @@ check fails when it differs from a fresh rendering:
   `python3 scripts/check_cross_references.py`;
 - the technique crosswalk `crosswalks/technique-crosswalk.json`, which joins each technique
   to its HackMyAgent checks, OASB-1 controls, AIIS signatures and DVAA scenarios, rendered
-  from `matrix.json`, `technique-ids.json` and the pinned inputs under `vendor/` by
-  `scripts/build_technique_crosswalk.py`: `python3 scripts/check_technique_crosswalk.py`.
+  from `matrix.json`, `technique-ids.json`, the pinned inputs under `vendor/` and
+  `mappings/hackmyagent-checks.json` by `scripts/build_technique_crosswalk.py`:
+  `python3 scripts/check_technique_crosswalk.py`.
 
 Four files under `crosswalks/` hold derived content that no check renders afresh.
 `tests/test_crosswalks.py` guards them; the Claims workflow runs it with the rest of the

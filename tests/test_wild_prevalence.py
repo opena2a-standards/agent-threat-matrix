@@ -36,8 +36,9 @@ FILES = ("matrix.json", "technique-ids.json", "schema/threat-matrix-v1.2.schema.
 # matrix.json, as the sync runs it; that check also reads related-projects.json and
 # docs/data-sources.md, listed above. And the pinned inputs under vendor/, which
 # scripts/build_technique_crosswalk.py renders the crosswalk from with matrix.json and
-# technique-ids.json, as the sync runs it.
-DIRS = ("techniques", "tactics", "vendor")
+# technique-ids.json, as the sync runs it, and the mapping file under mappings/, which the
+# rendering reads too.
+DIRS = ("techniques", "tactics", "vendor", "mappings")
 STIX = "stix/agent-threat-matrix-bundle.json"
 CROSSWALK = "crosswalks/technique-crosswalk.json"
 TELEMETRY = "honeypot-telemetry"
