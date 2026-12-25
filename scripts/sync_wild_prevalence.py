@@ -47,9 +47,24 @@ Usage::
 
     python3 scripts/sync_wild_prevalence.py
     python3 scripts/sync_wild_prevalence.py --payload saved.json --read-date 2026-10-19
+    python3 scripts/sync_wild_prevalence.py --check
 
 ``--payload`` reads a response saved from the endpoint instead of fetching it, and then
 ``--read-date`` gives the date it was read.
+
+``--check`` looks and writes no file. It fetches or reads the response as a run without it
+does, refuses what such a run refuses, works out on a copy of matrix.json in memory what that
+run would write, and prints one line, which also gives the age in days, on the day of the
+run, of the read date in ``wildPrevalenceSource``. It exits 0 when matrix.json holds the
+values of the closed period the response serves; 0, with the words "no closed period
+served", when the response names no ``wildPeriod``, the one refusal that is not a failure
+under ``--check``; 1 when the response serves a closed period that matrix.json does not hold,
+and the line names the period and the number of techniques a run would change; and 2 on any
+other refusal, with its reason. Under ``--check`` it also refuses, with exit 2, a matrix.json
+it cannot read the age or the techniques from: one whose ``wildPrevalenceSource.read`` is not
+a YYYY-MM-DD date or is later than the day of the run, or whose ``techniques`` is not a list
+of objects with a string id. It does not look at the files rendered from matrix.json. The
+figures keep their meaning: engagement with a decoy, not an attack rate.
 
 Refused, with matrix.json left as it was: a response that cannot be fetched or does not
 parse, holds no technique list, lists an entry without a string id or one id twice, or
@@ -69,10 +84,12 @@ refused, the STIX bundle or the crosswalk cannot be rendered, or
 scripts/check_technique_pages.py --fix exits 1, as it does when a page line still disagrees
 with matrix.json after it writes what it can, such as on a technique page with no Tactic
 link to write the Evidence lines under, and 2 on a usage error (a ``--read-date`` that is
-not a YYYY-MM-DD date, or is later than today, included).
+not a YYYY-MM-DD date, or is later than today, included). The exit codes of ``--check`` are
+the ones given above.
 """
 
 import argparse
+import copy
 import importlib.util
 import json
 import math
@@ -262,6 +279,10 @@ def parse_args(argv, today: str):
     parser.add_argument("--payload", type=Path,
                         help="read a response saved from the endpoint instead of fetching it")
     parser.add_argument("--read-date", help="the date the --payload response was read, as YYYY-MM-DD")
+    parser.add_argument("--check", action="store_true",
+                        help="write no file: exit 0 when matrix.json holds the values of the closed "
+                             "period served or none is served, 1 when it does not hold them, 2 when "
+                             "the response is refused")
     args = parser.parse_args(argv)
     if args.payload is None:
         if args.read_date is not None:
@@ -393,9 +414,82 @@ def render_from_matrix(written: list) -> bool:
     return True
 
 
+def read_age(matrix, today: str) -> str:
+    """The read date in wildPrevalenceSource and its age in days on the day today, as words."""
+    source = matrix.get("wildPrevalenceSource") if isinstance(matrix, dict) else None
+    read = source.get("read") if isinstance(source, dict) else None
+    if not is_date(read):
+        raise Refused(f"wildPrevalenceSource.read {read!r} in matrix.json is not a YYYY-MM-DD date")
+    if read > today:
+        raise Refused(f"wildPrevalenceSource.read {read} in matrix.json is later than today, {today}")
+    days = (date.fromisoformat(today) - date.fromisoformat(read)).days
+    return f"wildPrevalenceSource.read is {read}, {days} day{'' if days == 1 else 's'} old"
+
+
+def check(args, today: str) -> int:
+    """Say in one line whether matrix.json holds the values of the closed period the response
+    serves, and write no file.
+
+    Return 0 when it holds them, or when the response names no period; 1 when a closed period
+    is served that it does not hold; and 2 on any other refusal. Every line gives the age of
+    the read date in wildPrevalenceSource, or says that it is not known.
+    """
+    matrix, age, unread = None, "the age of wildPrevalenceSource.read is not known", None
+    try:
+        try:
+            matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise Refused(f"could not read matrix.json: {exc}")
+        age = read_age(matrix, today)
+        techniques = matrix.get("techniques")
+        if not (isinstance(techniques, list)
+                and all(isinstance(t, dict) and isinstance(t.get("id"), str) for t in techniques)):
+            raise Refused("techniques in matrix.json is not a list of objects with a string id")
+    except Refused as exc:
+        unread = exc
+    try:
+        # The refusals of a run without --check, in its order: the response, then matrix.json.
+        payload, read_date = read_response(args, today)
+        values = served_values(payload)
+        period = None if payload.get(PERIOD) is None else served_period(payload, read_date)
+        if unread is not None:
+            raise unread
+        if period is None:
+            print(f"no closed period served: the response of {API_URL}, read {read_date}, names none "
+                  f"in {PERIOD}, so there is nothing to compare with matrix.json; {age}")
+            return 0
+        trial = copy.deepcopy(matrix)
+        report = apply(trial, values, read_date, period)
+    except Refused as exc:
+        print(f"FAIL: {exc}; nothing is written; {age}", file=sys.stderr)
+        return 2
+
+    bounds = f"{period['start']} to {period['end']}"
+    if report is None:
+        print(f"matrix.json holds the values {API_URL} served for the closed period {bounds}; "
+              f"nothing to write; {age}")
+        return 0
+    # What a run would write is compared as the text it would write, which tells 0 from 0.0.
+    pairs = list(zip(matrix["techniques"], trial["techniques"]))
+    changed = sum(1 for was, now in pairs
+                  if json.dumps(was) != json.dumps(now))
+    in_values = sum(1 for was, now in pairs
+                    if json.dumps([was.get("wildPrevalence"), was.get("wildSampleCount")])
+                    != json.dumps([now["wildPrevalence"], now["wildSampleCount"]]))
+    held = held_period(matrix)
+    holds = "no period" if held is None else f"the period {held['start']} to {held['end']}"
+    print(f"FAIL: {API_URL} serves the closed period {bounds}, read {read_date}, and matrix.json "
+          f"holds {holds}: a run without --check would change {changed} of {len(pairs)} techniques, "
+          f"{in_values} of them in wildPrevalence or wildSampleCount; nothing is written; {age}",
+          file=sys.stderr)
+    return 1
+
+
 def main(argv=None) -> int:
     today = date.today().isoformat()
     args = parse_args(argv, today)
+    if args.check:
+        return check(args, today)
     try:
         payload, read_date = read_response(args, today)
         values = served_values(payload)

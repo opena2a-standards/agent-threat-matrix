@@ -1334,3 +1334,298 @@ def test_a_validator_case_passes_on_a_tree_that_holds_samples_on_the_technique_i
     held = scratch_copy(ROOT, tmp_path / "held")
     sync_samples_on(held, sampled)
     test_validator_accepts(scratch_copy(held, tmp_path / "copy"), prevalence, samples)
+
+
+# --------------------------------------------------------------------------- the look that writes nothing
+
+def whole(root: Path) -> dict:
+    """The bytes of every file under root, by its path from root."""
+    return {path.relative_to(root).as_posix(): path.read_bytes()
+            for path in sorted(root.rglob("*")) if path.is_file()}
+
+
+def differing(before: dict, after: dict) -> list:
+    """The paths whose file was written, added or removed between two readings of whole()."""
+    return sorted(rel for rel in before.keys() | after.keys() if before.get(rel) != after.get(rel))
+
+
+def look(root: Path, payload, read: str = None):
+    """Run the sync with --check on a saved response. Return the process and the paths under
+    root it wrote, added or removed: matrix.json, the files rendered from it and every other
+    file are read as bytes before and after."""
+    path = write_payload(root, payload)
+    before = whole(root)
+    proc = run_sync(root, "--check", "--payload", str(path), "--read-date", read or today())
+    return proc, differing(before, whole(root))
+
+
+def age(root: Path) -> str:
+    """The words every --check line gives the age of the read date in."""
+    read = load(root)["wildPrevalenceSource"]["read"]
+    days = (date.today() - date.fromisoformat(read)).days
+    return f"wildPrevalenceSource.read is {read}, {days} day{'' if days == 1 else 's'} old"
+
+
+def test_check_exits_0_when_matrix_holds_the_values_of_the_served_closed_period(tree):
+    payload = served(load(tree))
+    assert sync(tree, payload, days_ago(3)).returncode == 0
+    proc, written = look(tree, payload)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert proc.stdout == (f"matrix.json holds the values {API_URL} served for the closed period "
+                           f"{bounds(closed_period())}; nothing to write; wildPrevalenceSource.read is "
+                           f"{days_ago(3)}, 3 days old\n"), proc.stdout
+    assert proc.stderr == ""
+    assert written == []
+
+
+def test_check_exits_0_with_the_words_when_the_response_names_no_closed_period(tree):
+    # A run without --check refuses this response and exits 1; the look says so and exits 0.
+    payload = served(load(tree))
+    del payload["wildPeriod"]
+    proc, written = look(tree, payload)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert proc.stdout == (f"no closed period served: the response of {API_URL}, read {today()}, names "
+                           f"none in wildPeriod, so there is nothing to compare with matrix.json; "
+                           f"{age(tree)}\n"), proc.stdout
+    assert proc.stderr == ""
+    assert written == []
+
+
+def test_check_exits_1_and_names_a_closed_period_newer_than_the_held_one(tree):
+    assert sync(tree, served(load(tree)), days_ago(3)).returncode == 0
+    held = load(tree)
+    following = {"start": days_ago(9), "end": days_ago(1)}
+    payload = served(held, following)
+    payload["techniques"][1].update(wildPrevalence=50, wildSampleCount=12)
+    proc, written = look(tree, payload)
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    # The two techniques served with samples take a telemetry entry for the new read, and one
+    # of them other values too.
+    assert proc.stderr == (f"FAIL: {API_URL} serves the closed period {bounds(following)}, read {today()}, "
+                           f"and matrix.json holds the period {bounds(closed_period())}: a run without "
+                           f"--check would change 2 of {len(held['techniques'])} techniques, 1 of them in "
+                           f"wildPrevalence or wildSampleCount; nothing is written; "
+                           f"wildPrevalenceSource.read is {days_ago(3)}, 3 days old\n"), proc.stderr
+    assert proc.stdout == ""
+    assert written == []
+    # A run without --check then writes that period, on as many techniques as the look said.
+    assert sync(tree, payload).returncode == 0
+    now = load(tree)
+    assert now["wildPrevalenceSource"]["period"] == following
+    assert sum(1 for was, new in zip(held["techniques"], now["techniques"]) if was != new) == 2
+
+
+def test_check_exits_1_when_matrix_names_no_period_and_its_values_are_served_for_a_closed_one(tree):
+    # The stamp of matrix.json names no period until the sync writes one: the first closed
+    # period served is one it does not hold, even with the values it carries.
+    matrix = load(tree)
+    assert "period" not in matrix["wildPrevalenceSource"]
+    payload = {"wildPeriod": closed_period(),
+               "techniques": [{"id": t["id"], "wildPrevalence": t["wildPrevalence"],
+                               "wildSampleCount": t["wildSampleCount"]} for t in matrix["techniques"]]}
+    sampled = sum(1 for t in matrix["techniques"] if t["wildSampleCount"] > 0)
+    proc, written = look(tree, payload)
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert proc.stderr == (f"FAIL: {API_URL} serves the closed period {bounds(closed_period())}, read "
+                           f"{today()}, and matrix.json holds no period: a run without --check would "
+                           f"change {sampled} of {len(matrix['techniques'])} techniques, 0 of them in "
+                           f"wildPrevalence or wildSampleCount; nothing is written; {age(tree)}\n"), proc.stderr
+    assert proc.stdout == ""
+    assert written == []
+
+
+def _without_period(fn):
+    def change(payload):
+        del payload["wildPeriod"]
+        fn(payload)
+    return change
+
+
+def _served_period(period):
+    def change(payload):
+        payload["wildPeriod"] = period()
+    return change
+
+
+CHECK_REFUSED = [
+    ("no techniques list", _replace({"version": "1.1"}), "the response holds no techniques list"),
+    ("an id listed twice", _duplicate, "is listed twice in the response"),
+    ("none of the ids", _foreign_ids, "the response lists none of the technique ids in matrix.json"),
+    ("prevalence above 100", _entry(wildPrevalence=101), "wildPrevalence 101 is not a number from 0 to 100"),
+    ("prevalence with no samples", _entry(wildPrevalence=50, wildSampleCount=0),
+     "wildPrevalence 50 is served with a wildSampleCount of 0"),
+    ("a sample count too large for a float", _entry(wildSampleCount=HUGE),
+     "wildSampleCount is an integer of 401 digits"),
+    ("no period and a negative sample count", _without_period(_entry(wildSampleCount=-3)),
+     "wildSampleCount -3 is not a whole number of 0 or more"),
+    ("a period that is not an object", _served_period(lambda: "2026-10"),
+     "wildPeriod in the response is not an object with a start and an end"),
+    ("a period that ends on the read date", _served_period(lambda: {"start": days_ago(30), "end": today()}),
+     "is not closed: it ends on or after the read date"),
+]
+
+
+@pytest.mark.parametrize("fn,needle", [pytest.param(fn, needle, id=name) for name, fn, needle in CHECK_REFUSED])
+def test_check_exits_2_on_a_malformed_response(tree, fn, needle):
+    payload = served(load(tree))
+    fn(payload)
+    proc, written = look(tree, payload)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert proc.stdout == ""
+    assert proc.stderr.startswith("FAIL: ") and needle in proc.stderr, proc.stderr
+    assert proc.stderr.endswith(f"; nothing is written; {age(tree)}\n"), proc.stderr
+    assert proc.stderr.count("\n") == 1, proc.stderr
+    assert written == []
+
+
+def test_check_exits_2_on_a_response_that_does_not_parse(tree):
+    proc, written = look(tree, "<html>502 Bad Gateway</html>")
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert proc.stdout == ""
+    assert f"FAIL: could not read {tree / 'response.json'}" in proc.stderr, proc.stderr
+    assert proc.stderr.endswith(f"; nothing is written; {age(tree)}\n"), proc.stderr
+    assert written == []
+
+
+def test_check_exits_2_when_other_values_are_served_for_the_held_period(tree):
+    payload = served(load(tree))
+    assert sync(tree, payload).returncode == 0
+    tid = _more_samples(payload)
+    proc, written = look(tree, payload)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert proc.stderr == (f"FAIL: matrix.json holds the values for the period {bounds(closed_period())}, "
+                           f"and the response serves other values for it on {tid}; a value held for a "
+                           f"period is never rewritten; nothing is written; {age(tree)}\n"), proc.stderr
+    assert written == []
+
+
+def test_check_exits_2_on_a_period_that_does_not_start_after_the_held_one(tree):
+    assert sync(tree, served(load(tree))).returncode == 0
+    inside = {"start": days_ago(30), "end": days_ago(20)}
+    proc, written = look(tree, served(load(tree), inside))
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert proc.stderr == (f"FAIL: the period {bounds(inside)} does not start after "
+                           f"{bounds(closed_period())}, the period matrix.json holds values for; a value "
+                           f"held for a period is never rewritten; nothing is written; {age(tree)}\n"), proc.stderr
+    assert written == []
+
+
+@pytest.mark.parametrize("days,words", [(0, "0 days old"), (1, "1 day old"), (67, "67 days old")])
+def test_check_gives_the_age_in_days_of_the_read_date(tree, days, words):
+    matrix = load(tree)
+    matrix["wildPrevalenceSource"]["read"] = days_ago(days)
+    dump(tree, matrix)
+    payload = served(matrix)
+    del payload["wildPeriod"]
+    proc, written = look(tree, payload)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert proc.stdout.endswith(f"; wildPrevalenceSource.read is {days_ago(days)}, {words}\n"), proc.stdout
+    assert written == []
+
+
+NO_AGE = "the age of wildPrevalenceSource.read is not known"
+CHECK_MATRIX_REFUSED = [
+    ("a read date that is no calendar date", _source(read="2026-02-30"),
+     f"FAIL: wildPrevalenceSource.read '2026-02-30' in matrix.json is not a YYYY-MM-DD date; nothing is "
+     f"written; {NO_AGE}\n"),
+    ("no read date", _source(read=None),
+     f"FAIL: wildPrevalenceSource.read None in matrix.json is not a YYYY-MM-DD date; nothing is written; "
+     f"{NO_AGE}\n"),
+    ("no wildPrevalenceSource", _drop_source,
+     f"FAIL: wildPrevalenceSource.read None in matrix.json is not a YYYY-MM-DD date; nothing is written; "
+     f"{NO_AGE}\n"),
+    ("a read date later than today", _source(read="2099-01-01"),
+     f"FAIL: wildPrevalenceSource.read 2099-01-01 in matrix.json is later than today, {{today}}; nothing "
+     f"is written; {NO_AGE}\n"),
+]
+
+
+@pytest.mark.parametrize("fn,line", [pytest.param(fn, line, id=name) for name, fn, line in CHECK_MATRIX_REFUSED])
+@pytest.mark.parametrize("named", [pytest.param(True, id="a closed period served"),
+                                   pytest.param(False, id="no period served")])
+def test_check_exits_2_on_a_matrix_whose_read_date_has_no_age(tree, fn, line, named):
+    matrix = load(tree)
+    payload = served(matrix)
+    if not named:
+        del payload["wildPeriod"]
+    fn(matrix)
+    dump(tree, matrix)
+    proc, written = look(tree, payload)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert proc.stdout == ""
+    assert proc.stderr == line.replace("{today}", today()), proc.stderr
+    assert written == []
+
+
+def test_check_exits_2_on_a_matrix_that_does_not_parse(tree):
+    payload = served(load(tree))
+    (tree / "matrix.json").write_text("{not json", encoding="utf-8")
+    proc, written = look(tree, payload)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert proc.stderr.startswith("FAIL: could not read matrix.json: "), proc.stderr
+    assert proc.stderr.endswith(f"; nothing is written; {NO_AGE}\n"), proc.stderr
+    assert written == []
+
+
+def test_check_exits_2_on_a_matrix_without_a_techniques_list(tree):
+    matrix = load(tree)
+    payload = served(matrix)
+    matrix["techniques"] = {"T-1001": {}}
+    dump(tree, matrix)
+    proc, written = look(tree, payload)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert proc.stderr == (f"FAIL: techniques in matrix.json is not a list of objects with a string id; "
+                           f"nothing is written; {age(tree)}\n"), proc.stderr
+    assert written == []
+
+
+def test_check_fetches_the_endpoint_once_as_a_run_without_it_does_and_writes_nothing(tree, monkeypatch, capsys):
+    module = load_module(tree)
+    body = json.dumps(served(load(tree))).encode("utf-8")
+    calls = []
+
+    def fake_urlopen(url, timeout=None):
+        calls.append((url, timeout))
+        return io.BytesIO(body)
+
+    monkeypatch.setattr(module.urllib.request, "urlopen", fake_urlopen)
+    before = whole(tree)
+    assert module.main(["--check"]) == 1
+    assert calls == [(API_URL, 30)]
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert f"serves the closed period {bounds(closed_period())}, read {today()}, and matrix.json holds no " \
+           f"period" in out.err, out.err
+    assert differing(before, whole(tree)) == []
+
+
+def test_check_exits_2_on_a_failed_fetch_and_writes_nothing(tree, monkeypatch, capsys):
+    module = load_module(tree)
+
+    def fake_urlopen(url, timeout=None):
+        raise urllib.error.URLError("no route to host")
+
+    monkeypatch.setattr(module.urllib.request, "urlopen", fake_urlopen)
+    before = whole(tree)
+    assert module.main(["--check"]) == 2
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert out.err.startswith(f"FAIL: could not fetch {API_URL}: "), out.err
+    assert out.err.endswith(f"; nothing is written; {age(tree)}\n"), out.err
+    assert differing(before, whole(tree)) == []
+
+
+def test_check_does_not_change_a_run_without_it(tree):
+    # The same response, looked at and then written: the look leaves the tree as it was, and
+    # the run that follows writes what a run on an untouched copy writes.
+    payload = served(load(tree))
+    proc, written = look(tree, payload)
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert written == []
+    wrote = sync(tree, payload)
+    assert wrote.returncode == 0, wrote.stdout + wrote.stderr
+    assert wrote.stdout.startswith("Wrote wildPrevalence and wildSampleCount for the closed period "), wrote.stdout
+    assert load(tree)["wildPrevalenceSource"] == {"url": API_URL, "read": today(), "period": closed_period()}
+    proc, written = look(tree, payload)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert written == []
