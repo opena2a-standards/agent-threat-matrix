@@ -164,6 +164,13 @@ with `status` set to `deprecated` and `replacedBy` naming the technique that sup
 its id stays in `technique-ids.json`, and its page under `techniques/` stays and says so.
 `scripts/validate_matrix.py` requires `replacedBy` exactly when `status` is `deprecated`,
 and requires it to name another technique. A deprecation is a MINOR step.
+`published-technique-ids.json`, which is normative content too, holds one block per
+released version with the ids that version published, starting with version 1.2; a release
+adds its block after the last one and leaves the earlier blocks as they are. Check S21 of
+`scripts/validate_matrix.py` fails when an id in any block has no record in `matrix.json`,
+when a block lacks an id of the block before it, and when `technique-ids.json` lacks an id
+of the last block. The check reads no git history, so an id taken out of the blocks as
+well is for the review of the pull request to catch.
 
 ## How an evidence tier moves
 

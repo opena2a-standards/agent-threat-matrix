@@ -33,7 +33,8 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ("matrix.json", "technique-ids.json", "schema/threat-matrix-v1.2.schema.json",
+FILES = ("matrix.json", "technique-ids.json", "published-technique-ids.json",
+         "schema/threat-matrix-v1.2.schema.json",
          "schema/consumer-readiness.json", "schema/evidence-sources.schema.json",
          "scripts/validate_matrix.py", "scripts/generate_stix.py", "scripts/pin_evidence_sources.py",
          "stix/agent-threat-matrix-bundle.json", "evidence-gaps.json", "evidence-sources.json",
