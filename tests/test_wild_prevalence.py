@@ -29,7 +29,8 @@ FILES = ("matrix.json", "technique-ids.json", "schema/threat-matrix-v1.2.schema.
          "schema/consumer-readiness.json", "schema/evidence-sources.schema.json",
          "scripts/validate_matrix.py", "scripts/generate_stix.py", "scripts/sync_wild_prevalence.py",
          "scripts/check_technique_pages.py", "related-projects.json", "docs/data-sources.md",
-         "stix/agent-threat-matrix-bundle.json", "evidence-gaps.json", "evidence-sources.json",
+         "stix/agent-threat-matrix-bundle.json", "evidence-gaps.json",
+         "no-wild-observation.json", "evidence-sources.json",
          "scripts/build_technique_crosswalk.py", "scripts/check_technique_crosswalk.py",
          "crosswalks/technique-crosswalk.json")
 # The technique and tactic pages, which scripts/check_technique_pages.py checks against
@@ -300,7 +301,8 @@ def test_validator_accepts_a_period_that_ended_before_the_read_date(tree, start,
 
 
 def render_stix(root: Path) -> None:
-    """Render the STIX bundle and evidence-gaps.json of the tree again, as S10 and S16 compare them."""
+    """Render the STIX bundle, evidence-gaps.json and no-wild-observation.json of the tree again,
+    as S10, S16 and S21 compare them."""
     proc = subprocess.run([sys.executable, str(root / "scripts" / "generate_stix.py")],
                           capture_output=True, text=True, timeout=120)
     assert proc.returncode == 0, proc.stdout + proc.stderr
@@ -422,16 +424,17 @@ def test_validator_accepts(tree, prevalence, samples):
     # The sync writes a telemetry entry on each technique a period serves samples on, so the
     # first technique can carry one, and S15 refuses it once the technique's wildSampleCount
     # is 0. A pair with a sample count of 0 drops that entry where the technique carries one,
-    # as the sync does on a technique served no samples, and then renders again the STIX
-    # bundle, which lists each evidence entry, and evidence-gaps.json, which lists the
-    # techniques with none, as S10 and S16 compare them with a fresh rendering of matrix.json.
+    # as the sync does on a technique served no samples. The case then renders again the STIX
+    # bundle, which lists each evidence entry, evidence-gaps.json, which lists the techniques
+    # with none, and no-wild-observation.json, which lists those with a sample count of 0, as
+    # S10, S16 and S21 compare them with a fresh rendering of matrix.json.
     matrix = load(tree)
     first = matrix["techniques"][0]
     first["wildPrevalence"], first["wildSampleCount"] = prevalence, samples
-    dropped = samples == 0 and drop_telemetry(first)
+    if samples == 0:
+        drop_telemetry(first)
     dump(tree, matrix)
-    if dropped:
-        render_stix(tree)
+    render_stix(tree)
     proc = run_validator(tree)
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
@@ -1012,7 +1015,8 @@ def test_sync_exits_1_when_the_crosswalk_cannot_be_rendered(tree):
     crosswalk = (tree / CROSSWALK).read_bytes()
     proc = sync(tree, served(load(tree)))
     assert proc.returncode == 1, proc.stdout + proc.stderr
-    assert proc.stderr == ("FAIL: matrix.json, the STIX bundle and evidence-gaps.json are written, but "
+    assert proc.stderr == ("FAIL: matrix.json, the STIX bundle, evidence-gaps.json and "
+                           "no-wild-observation.json are written, but "
                            "scripts/build_technique_crosswalk.py failed: cannot render "
                            "crosswalks/technique-crosswalk.json: vendor/hackmyagent/check-ids.json: "
                            "absent\n"), proc.stderr
@@ -1042,7 +1046,7 @@ def test_sync_again_after_a_failed_render_renders_what_that_run_left_behind(tree
         f"matrix.json already holds the values {API_URL} served for the closed period "
         f"{bounds(closed_period())}, read {today()}.\n"
         f"crosswalks/technique-crosswalk.json and the pages scripts/check_technique_pages.py checks "
-        f"disagreed with matrix.json, so the STIX bundle, evidence-gaps.json and "
+        f"disagreed with matrix.json, so the STIX bundle, evidence-gaps.json, no-wild-observation.json and "
         f"crosswalks/technique-crosswalk.json are rendered again, and the technique pages list the "
         f"evidence entries matrix.json carries.\n"), proc.stdout
     for checked in (run_crosswalk_check(tree), run_page_check(tree), run_validator(tree)):
@@ -1061,6 +1065,8 @@ def test_sync_again_after_a_failed_render_renders_what_that_run_left_behind(tree
 GENERATED = [
     pytest.param(STIX, "S10", "the STIX bundle", id="the STIX bundle"),
     pytest.param("evidence-gaps.json", "S16", "evidence-gaps.json", id="evidence-gaps.json"),
+    pytest.param("no-wild-observation.json", "S21", "no-wild-observation.json",
+                 id="no-wild-observation.json"),
 ]
 # Line endings other than the LF the generator writes. Read as text, each reads as LF.
 LINE_ENDINGS = [pytest.param(b"\r\n", id="CRLF"), pytest.param(b"\r", id="CR")]
@@ -1089,7 +1095,7 @@ def test_sync_again_renders_a_file_that_differs_only_in_its_line_endings(tree, r
     assert proc.stdout == (
         f"matrix.json already holds the values {API_URL} served for the closed period "
         f"{bounds(closed_period())}, read {today()}.\n"
-        f"{name} disagreed with matrix.json, so the STIX bundle, evidence-gaps.json and "
+        f"{name} disagreed with matrix.json, so the STIX bundle, evidence-gaps.json, no-wild-observation.json and "
         f"crosswalks/technique-crosswalk.json are rendered again, and the technique pages list the "
         f"evidence entries matrix.json carries.\n"), proc.stdout
     assert (tree / rel).read_bytes() == rendered
@@ -1113,7 +1119,7 @@ def test_sync_that_writes_nothing_exits_1_when_a_page_has_no_place_for_its_evide
                             if not line.startswith(("- Tactic: [", "- Evidence: "))), encoding="utf-8")
     proc = sync(tree, payload)
     assert proc.returncode == 1, proc.stdout + proc.stderr
-    assert proc.stderr.startswith("FAIL: the STIX bundle, evidence-gaps.json and "
+    assert proc.stderr.startswith("FAIL: the STIX bundle, evidence-gaps.json, no-wild-observation.json and "
                                   "crosswalks/technique-crosswalk.json are written, but "
                                   "scripts/check_technique_pages.py --fix failed:\n"), proc.stderr
     assert f"  - {tid}: References section does not list the evidence entries" in proc.stderr, proc.stderr
@@ -1204,7 +1210,7 @@ def test_sync_exits_1_when_a_page_has_no_place_for_its_evidence_lines(tree):
                     encoding="utf-8")
     proc = sync(tree, served(load(tree)))
     assert proc.returncode == 1, proc.stdout + proc.stderr
-    assert proc.stderr.startswith("FAIL: matrix.json, the STIX bundle, evidence-gaps.json and "
+    assert proc.stderr.startswith("FAIL: matrix.json, the STIX bundle, evidence-gaps.json, no-wild-observation.json and "
                                   "crosswalks/technique-crosswalk.json are written, but "
                                   "scripts/check_technique_pages.py --fix failed:\n"), proc.stderr
     assert f"  - {tid}: References section does not list the evidence entries" in proc.stderr, proc.stderr

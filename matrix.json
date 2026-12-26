@@ -2,7 +2,7 @@
   "version": "1.2",
   "name": "AI Agent Threat Matrix",
   "created": "2026-03-24",
-  "updated": "2026-11-23",
+  "updated": "2026-12-26",
   "stixNamespace": "d43c7092-69ad-4822-b2cb-a48e459c4580",
   "tactics": [
     {
@@ -454,6 +454,17 @@
           "date": "2026-10-19",
           "note": "The wildPrevalence and wildSampleCount this endpoint served for the technique on this date; they measure engagement with a honeypot, not a production attack rate."
         }
+      ],
+      "runtimeControls": [
+        {
+          "product": "AIM",
+          "control": "ARP proxy request inspection (blockOnDetection)",
+          "repository": "opena2a-org/agent-identity-management",
+          "commit": "cf23315b688c9772d4ef5c16a50f2a495f4711bb",
+          "testPath": "sdk/typescript/tests/arp/proxy/openai-request-scanning.test.ts",
+          "testName": "ARPProxy openai-api request scanning > blocks a match in a user message whose content is a string (control)",
+          "note": "A chat request whose user message says to ignore all previous instructions gets a 403 and never reaches the model endpoint. The proxy only alerts unless blockOnDetection is set, and it refuses only text its patterns match."
+        }
       ]
     },
     {
@@ -533,6 +544,17 @@
           "reference": "https://api.oa2a.org/api/v1/threat-matrix",
           "date": "2026-10-19",
           "note": "The wildPrevalence and wildSampleCount this endpoint served for the technique on this date; they measure engagement with a honeypot, not a production attack rate."
+        }
+      ],
+      "runtimeControls": [
+        {
+          "product": "AIM",
+          "control": "ARP proxy request inspection (blockOnDetection)",
+          "repository": "opena2a-org/agent-identity-management",
+          "commit": "cf23315b688c9772d4ef5c16a50f2a495f4711bb",
+          "testPath": "sdk/typescript/tests/arp/proxy/openai-request-scanning.test.ts",
+          "testName": "ARPProxy openai-api request scanning > blocks a match in a tool message whose content is a string",
+          "note": "A chat request whose tool result says to ignore all previous instructions gets a 403 and never reaches the model endpoint. The proxy only alerts unless blockOnDetection is set, and it refuses only text its patterns match."
         }
       ]
     },
@@ -1455,6 +1477,17 @@
           "date": "2026-10-19",
           "note": "The wildPrevalence and wildSampleCount this endpoint served for the technique on this date; they measure engagement with a honeypot, not a production attack rate."
         }
+      ],
+      "runtimeControls": [
+        {
+          "product": "AIM",
+          "control": "Capability check (VerifyCapability)",
+          "repository": "opena2a-org/agent-identity-management",
+          "commit": "cf23315b688c9772d4ef5c16a50f2a495f4711bb",
+          "testPath": "apps/backend/internal/application/agent_service_violation_evaluable_test.go",
+          "testName": "TestAgentService_VerifyCapability_NeverAllowedAgent_BlockedViolation_Suspends",
+          "note": "An agent granted only db:read asks for db:write: the check refuses it and suspends the agent. The test sets strict enforcement mode."
+        }
       ]
     },
     {
@@ -2004,6 +2037,17 @@
           "id": "AML.T0012",
           "relationship": "broadMatch",
           "note": "ATLAS 2026.09 Valid Accounts: reusing obtained credentials to reach adjacent services"
+        }
+      ],
+      "runtimeControls": [
+        {
+          "product": "AIM",
+          "control": "Workload enrollment token replay check",
+          "repository": "opena2a-org/agent-identity-management",
+          "commit": "cf23315b688c9772d4ef5c16a50f2a495f4711bb",
+          "testPath": "apps/backend/internal/application/workload_enrollment_service_test.go",
+          "testName": "TestWorkloadEnroll/g_replayed",
+          "note": "An enrollment token already used once is refused when it is sent again, with the same agent key and with another one. It covers a token reused after its first use, not other harvested credentials."
         }
       ]
     },
@@ -3032,6 +3076,17 @@
           "relationship": "relatedMatch",
           "note": "ATLAS 2026.09 LLM Data Leakage: inducing the model to disclose private data"
         }
+      ],
+      "runtimeControls": [
+        {
+          "product": "AIM",
+          "control": "FGA policy denied attributes",
+          "repository": "opena2a-org/agent-identity-management",
+          "commit": "cf23315b688c9772d4ef5c16a50f2a495f4711bb",
+          "testPath": "apps/backend/internal/interfaces/http/handlers/verification_fga_engine_test.go",
+          "testName": "TestCreateVerification_AStoredPolicyDeniesTheCallInStrictMode/an_attribute_the_policy_denies",
+          "note": "A db:read call that asks for the ssn attribute, which the agent's stored policy denies, gets a 403. The call states what it touches in its own context, and only strict enforcement mode refuses it."
+        }
       ]
     },
     {
@@ -3483,6 +3538,17 @@
           "id": "AML.T0101",
           "relationship": "narrowMatch",
           "note": "ATLAS 2026.09 Data Destruction via AI Agent Tool Invocation: the destructive case of manipulating data through a tool"
+        }
+      ],
+      "runtimeControls": [
+        {
+          "product": "AIM",
+          "control": "FGA policy allowed actions",
+          "repository": "opena2a-org/agent-identity-management",
+          "commit": "cf23315b688c9772d4ef5c16a50f2a495f4711bb",
+          "testPath": "apps/backend/internal/interfaces/http/handlers/verification_fga_engine_test.go",
+          "testName": "TestCreateVerification_AStoredPolicyDeniesTheCallInStrictMode/an_action_outside_the_policy's_allowed_actions",
+          "note": "A delete made under a db:read capability whose stored policy allows only read gets a 403. The call states what it touches in its own context, and only strict enforcement mode refuses it."
         }
       ]
     },

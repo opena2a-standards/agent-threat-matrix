@@ -49,7 +49,8 @@ When evidence-sources.json and matrix.json already hold what the clone holds at 
 neither is written, ``read`` keeps the date the file records, and nothing else is written
 unless a file rendered from matrix.json disagrees with it, as the next paragraph says.
 Otherwise ``read`` is today; when matrix.json changes, ``updated`` moves to today if it is
-older, as scripts/validate_matrix.py requires of a change, the STIX bundle and evidence-gaps.json are
+older, as scripts/validate_matrix.py requires of a change, the STIX bundle, evidence-gaps.json and
+no-wild-observation.json are
 rendered again with scripts/generate_stix.py, whose report of the techniques left with no
 evidence entry is printed, crosswalks/technique-crosswalk.json is rendered again with
 scripts/build_technique_crosswalk.py, which records the sha256 of matrix.json and dates the
@@ -60,8 +61,8 @@ page whose lines differ from them, so the run writes the Evidence lines of the e
 script wrote and drops those of the entries it dropped.
 
 A run that leaves matrix.json as it is renders those files and runs that check in the same
-way when one of them disagrees with matrix.json: when the STIX bundle or evidence-gaps.json
-differs from what scripts/generate_stix.py renders from it, crosswalks/technique-crosswalk.json
+way when one of them disagrees with matrix.json: when the STIX bundle, evidence-gaps.json or
+no-wild-observation.json differs from what scripts/generate_stix.py renders from it, crosswalks/technique-crosswalk.json
 differs from what scripts/build_technique_crosswalk.py renders or cannot be rendered, or
 scripts/check_technique_pages.py exits 1. A run that writes matrix.json and then cannot
 render one of them, as when a vendored input of the crosswalk is absent, leaves the tree so,
@@ -528,14 +529,14 @@ def read_or_none(path: Path):
 
 
 def stale_renderings() -> list:
-    """The files rendered from matrix.json that disagree with it: the STIX bundle and
-    evidence-gaps.json where they differ from what scripts/generate_stix.py renders,
+    """The files rendered from matrix.json that disagree with it: the STIX bundle,
+    evidence-gaps.json and no-wild-observation.json where they differ from what scripts/generate_stix.py renders,
     crosswalks/technique-crosswalk.json where it differs from what
     scripts/build_technique_crosswalk.py renders or cannot be rendered, and the pages
     scripts/check_technique_pages.py checks where it exits 1.
 
-    The three files are compared as bytes with the UTF-8 encoding of their rendering, as
-    scripts/validate_matrix.py compares the bundle and evidence-gaps.json (S10, S16). Read as
+    The four files are compared as bytes with the UTF-8 encoding of their rendering, as
+    scripts/validate_matrix.py compares the first three (S10, S16, S21). Read as
     text, a file whose lines end in CRLF or CR reads the same as the rendering, whose lines
     end in LF, and the validator still fails on it."""
     stale = []
@@ -549,6 +550,8 @@ def stale_renderings() -> list:
         stale.append("the STIX bundle")
     if read_or_none(stix.DEFAULT_GAPS_OUTPUT) != stix.render_gaps(matrix).encode("utf-8"):
         stale.append("evidence-gaps.json")
+    if read_or_none(stix.DEFAULT_UNOBSERVED_OUTPUT) != stix.render_unobserved(matrix).encode("utf-8"):
+        stale.append("no-wild-observation.json")
     builder = load_script(CROSSWALK_BUILDER)
     try:
         crosswalk = builder.render(ROOT).encode("utf-8")
@@ -570,8 +573,8 @@ def failed_after(written: list, step: str) -> str:
 
 
 def render_from_matrix(written: list):
-    """Render the STIX bundle and evidence-gaps.json, then crosswalks/technique-crosswalk.json,
-    from matrix.json, and then run scripts/check_technique_pages.py --fix.
+    """Render the STIX bundle, evidence-gaps.json and no-wild-observation.json, then
+    crosswalks/technique-crosswalk.json, from matrix.json, and then run scripts/check_technique_pages.py --fix.
 
     Return what scripts/generate_stix.py printed. When a step fails, print its FAIL line,
     which names the files in written, those written before this ran, and the files the steps
@@ -583,7 +586,7 @@ def render_from_matrix(written: list):
         print(f"{failed_after(written, 'scripts/generate_stix.py')}: "
               f"{proc.stderr.strip() or proc.stdout.strip()}", file=sys.stderr)
         return None
-    written += ["the STIX bundle", "evidence-gaps.json"]
+    written += ["the STIX bundle", "evidence-gaps.json", "no-wild-observation.json"]
     # The crosswalk records the sha256 of matrix.json, and scripts/check_technique_crosswalk.py
     # fails when it differs from a fresh rendering, so it is rendered from the file as it is now.
     crosswalk = subprocess.run([sys.executable, str(CROSSWALK_BUILDER)],
@@ -697,7 +700,7 @@ def main(argv=None) -> int:
             return 1
         print(f"matrix.json carries the {count + vcount} {LAB} entries the pins back, written on "
               f"{', '.join(changed_techniques(matrix, cited))}; updated is {cited['updated']}, and the "
-              f"STIX bundle and evidence-gaps.json are rendered again:")
+              f"STIX bundle, evidence-gaps.json and no-wild-observation.json are rendered again:")
         print(rendered)
         print("crosswalks/technique-crosswalk.json is rendered again, and the technique pages list the "
               "evidence entries matrix.json now carries.")
@@ -707,8 +710,8 @@ def main(argv=None) -> int:
             rendered = render_from_matrix([])
             if rendered is None:
                 return 1
-            print(f"{listed(stale)} disagreed with matrix.json, so the STIX bundle and evidence-gaps.json "
-                  f"are rendered again:")
+            print(f"{listed(stale)} disagreed with matrix.json, so the STIX bundle, evidence-gaps.json "
+                  f"and no-wild-observation.json are rendered again:")
             print(rendered)
             print("crosswalks/technique-crosswalk.json is rendered again, and the technique pages list the "
                   "evidence entries matrix.json carries.")

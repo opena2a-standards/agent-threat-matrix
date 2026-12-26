@@ -106,6 +106,14 @@ Standard library only, no network. Two passes:
         compares a period's ``end`` with ``read`` only when ``read`` is a calendar
         date; a ``read`` later than today would let a period that has not ended pass
         S19
+   - S21 no-wild-observation.json is byte-identical to what scripts/generate_stix.py
+        renders from this matrix.json: the sorted ids of the techniques whose
+        ``wildSampleCount`` is 0
+   - S22 a technique lists no ``runtimeControls`` entry twice (the same product,
+        control, repository, commit, test path and test name). The shape pass refuses
+        an entry that names no test: ``testPath``, ``testName`` and the ``commit`` they
+        were read at are required. The validator does not open the test, so that it
+        asserts a refusal of the act is what the person adding the entry has read
 
 Exit 0 when everything holds, 1 otherwise.
 """
@@ -129,6 +137,7 @@ TECHNIQUE_IDS = ROOT / "technique-ids.json"
 STIX_BUNDLE = ROOT / "stix" / "agent-threat-matrix-bundle.json"
 STIX_GENERATOR = ROOT / "scripts" / "generate_stix.py"
 EVIDENCE_GAPS = ROOT / "evidence-gaps.json"
+UNOBSERVED = ROOT / "no-wild-observation.json"
 EVIDENCE_SOURCES = ROOT / "evidence-sources.json"
 SOURCES_SCHEMA = ROOT / "schema" / "evidence-sources.schema.json"
 TELEMETRY = "honeypot-telemetry"
@@ -496,6 +505,19 @@ def evidence_findings(technique: dict, tid: str, source: dict, pages: dict, name
     return findings
 
 
+def control_findings(technique: dict, tid: str) -> list:
+    """S22 lines for the runtime controls of one technique."""
+    findings, first = [], {}
+    for index, entry in enumerate(technique.get("runtimeControls", [])):
+        key = tuple(entry[field] for field in ("product", "control", "repository", "commit", "testPath", "testName"))
+        if key in first:
+            findings.append(f"S22 {tid}: runtimeControls[{index}] repeats runtimeControls[{first[key]}] "
+                            f"(the same product, control, repository, commit, testPath and testName)")
+        else:
+            first[key] = index
+    return findings
+
+
 def semantic_checks(matrix: dict, readiness: dict, technique_ids_file, pages: dict, named: dict,
                     today: str, errors: list) -> str:
     """Append one line per semantic failure; return the matrixCommit note for the summary."""
@@ -557,6 +579,7 @@ def semantic_checks(matrix: dict, readiness: dict, technique_ids_file, pages: di
             )
 
         errors.extend(evidence_findings(t, tid, matrix["wildPrevalenceSource"], pages, named))
+        errors.extend(control_findings(t, tid))
 
         status = t.get("status", "active")
         replaced_by = t.get("replacedBy")
@@ -755,8 +778,10 @@ def named_pins(dvaa: dict, matrix: dict, errors: list) -> dict:
 
 
 def stix_check(errors: list):
-    """S10 and S16: the committed bundle and gap list are what the generator renders."""
-    missing = [(rule, path) for rule, path in (("S10", STIX_BUNDLE), ("S16", EVIDENCE_GAPS))
+    """S10, S16 and S21: the committed bundle, gap list and list of techniques with no wild
+    observation are what the generator renders."""
+    missing = [(rule, path) for rule, path in (("S10", STIX_BUNDLE), ("S16", EVIDENCE_GAPS),
+                                               ("S21", UNOBSERVED))
                if not path.is_file()]
     for rule, path in missing:
         errors.append(f"{rule} {path.relative_to(ROOT)} is missing; run scripts/generate_stix.py")
@@ -765,14 +790,17 @@ def stix_check(errors: list):
     with tempfile.TemporaryDirectory(prefix="atm-stix-") as tmp:
         out = Path(tmp) / "bundle.json"
         gaps = Path(tmp) / "evidence-gaps.json"
+        unobserved = Path(tmp) / "no-wild-observation.json"
         proc = subprocess.run(
-            [sys.executable, str(STIX_GENERATOR), "--output", str(out), "--gaps-output", str(gaps)],
+            [sys.executable, str(STIX_GENERATOR), "--output", str(out), "--gaps-output", str(gaps),
+             "--unobserved-output", str(unobserved)],
             capture_output=True, text=True, timeout=120,
         )
         if proc.returncode != 0:
             errors.append(f"S10 scripts/generate_stix.py failed: {proc.stderr.strip() or proc.stdout.strip()}")
             return
-        for rule, rendered, committed in (("S10", out, STIX_BUNDLE), ("S16", gaps, EVIDENCE_GAPS)):
+        for rule, rendered, committed in (("S10", out, STIX_BUNDLE), ("S16", gaps, EVIDENCE_GAPS),
+                                          ("S21", unobserved, UNOBSERVED)):
             if rendered.read_bytes() != committed.read_bytes():
                 errors.append(
                     f"{rule} {committed.relative_to(ROOT)} is not what scripts/generate_stix.py "
@@ -897,6 +925,7 @@ def main() -> int:
     sub = sum(1 for t in matrix["techniques"] if "." in t["id"])
     entries = sum(len(t.get("evidence", [])) for t in matrix["techniques"])
     bare = sum(1 for t in matrix["techniques"] if not t.get("evidence"))
+    controlled = sum(1 for t in matrix["techniques"] if t.get("runtimeControls"))
     challenges = sum(1 for pin in named.values() if pin["kind"] == "challenge")
     print(
         f"matrix.json validates against schema 1.2: {len(matrix['techniques'])} techniques "
@@ -904,7 +933,8 @@ def main() -> int:
         f"{entries} evidence entries resolved ({bare} techniques with none) against "
         f"wildPrevalenceSource and the {len(pages)} pages, {challenges} challenges and "
         f"{len(named) - challenges} scenario pages evidence-sources.json pins, "
-        f"technique-ids.json, STIX bundle and evidence-gaps.json in sync "
+        f"{controlled} techniques name a runtime control with the test that shows the stop, "
+        f"technique-ids.json, STIX bundle, evidence-gaps.json and no-wild-observation.json in sync "
         f"(matrixCommit {technique_ids_file['matrixCommit']}, {commit_note})"
     )
     return 0

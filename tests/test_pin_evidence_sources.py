@@ -36,7 +36,8 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = ("matrix.json", "technique-ids.json", "schema/threat-matrix-v1.2.schema.json",
          "schema/consumer-readiness.json", "schema/evidence-sources.schema.json",
          "scripts/validate_matrix.py", "scripts/generate_stix.py", "scripts/pin_evidence_sources.py",
-         "stix/agent-threat-matrix-bundle.json", "evidence-gaps.json", "evidence-sources.json",
+         "stix/agent-threat-matrix-bundle.json", "evidence-gaps.json", "no-wild-observation.json",
+         "evidence-sources.json",
          "scripts/build_technique_crosswalk.py", "scripts/check_technique_crosswalk.py",
          "crosswalks/technique-crosswalk.json", "scripts/check_technique_pages.py",
          "related-projects.json", "docs/data-sources.md")
@@ -522,13 +523,15 @@ def test_a_write_lists_the_entries_on_the_technique_pages_and_the_page_check_pas
 def test_a_write_exits_1_when_the_crosswalk_cannot_be_rendered(tree, dvaa):
     # The crosswalk is rendered from the pinned inputs under vendor/ too. Without one of them
     # scripts/build_technique_crosswalk.py writes nothing and exits 1, and the script exits 1
-    # with its line, after matrix.json, the STIX bundle and evidence-gaps.json are written and
+    # with its line, after matrix.json, the STIX bundle, evidence-gaps.json and
+    # no-wild-observation.json are written and
     # before the page check runs.
     (tree / "vendor" / "hackmyagent" / "check-ids.json").unlink()
     held, crosswalk, pages = load(tree), (tree / CROSSWALK).read_bytes(), page_lines(tree)
     proc = run_pin(tree, dvaa.path)
     assert proc.returncode == 1, proc.stdout + proc.stderr
-    assert proc.stderr == ("FAIL: matrix.json, the STIX bundle and evidence-gaps.json are written, but "
+    assert proc.stderr == ("FAIL: matrix.json, the STIX bundle, evidence-gaps.json and "
+                           "no-wild-observation.json are written, but "
                            "scripts/build_technique_crosswalk.py failed: cannot render "
                            "crosswalks/technique-crosswalk.json: vendor/hackmyagent/check-ids.json: "
                            "absent\n"), proc.stderr
@@ -562,8 +565,8 @@ def test_a_run_after_a_failed_render_renders_what_that_run_left_behind(tree, dva
     assert lines[0] == (f"evidence-sources.json already pins the 2 DVAA scenario pages that name a technique "
                         f"at {dvaa.head}, read {today()}."), proc.stdout
     assert f"matrix.json already carries the 2 {LAB} entries the pins back." in lines, proc.stdout
-    assert (f"{CROSSWALK} and the pages {PAGE_CHECK} checks disagreed with matrix.json, so the STIX bundle "
-            f"and evidence-gaps.json are rendered again:") in lines, proc.stdout
+    assert (f"{CROSSWALK} and the pages {PAGE_CHECK} checks disagreed with matrix.json, so the STIX bundle, "
+            f"evidence-gaps.json and no-wild-observation.json are rendered again:") in lines, proc.stdout
     assert (f"{CROSSWALK} is rendered again, and the technique pages list the evidence entries "
             f"matrix.json carries.") in lines, proc.stdout
     assert "nothing written" not in proc.stdout, proc.stdout
@@ -585,6 +588,7 @@ def test_a_run_after_a_failed_render_renders_what_that_run_left_behind(tree, dva
 LEFT_BEHIND = [
     pytest.param(STIX, "the STIX bundle", id="the STIX bundle"),
     pytest.param("evidence-gaps.json", "evidence-gaps.json", id="evidence-gaps.json"),
+    pytest.param("no-wild-observation.json", "no-wild-observation.json", id="no-wild-observation.json"),
     pytest.param(CROSSWALK, CROSSWALK, id="the crosswalk"),
     pytest.param("techniques/T-1004.md", f"the pages {PAGE_CHECK} checks", id="a technique page"),
 ]
@@ -596,8 +600,8 @@ def test_a_run_that_writes_no_pin_renders_a_file_left_behind_matrix_json(tree, d
     # writes neither matrix.json nor evidence-sources.json, names the file, and renders it as
     # the write did, so the tree is the one the write left.
     stale = (tree / rel).read_bytes()
-    if rel == "evidence-gaps.json":
-        # The write need not change which techniques carry no entry, so the file is put back
+    if rel in ("evidence-gaps.json", "no-wild-observation.json"):
+        # The write need not change which techniques either file lists, so the file is put back
         # with one id it does not list.
         gaps = json.loads(stale)
         gaps["ids"] = sorted(gaps["ids"] + ["T-9999"])
@@ -609,8 +613,8 @@ def test_a_run_that_writes_no_pin_renders_a_file_left_behind_matrix_json(tree, d
 
     proc = run_pin(tree, dvaa.path)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert (f"{name} disagreed with matrix.json, so the STIX bundle and evidence-gaps.json are rendered "
-            f"again:") in proc.stdout.splitlines(), proc.stdout
+    assert (f"{name} disagreed with matrix.json, so the STIX bundle, evidence-gaps.json "
+            f"and no-wild-observation.json are rendered again:") in proc.stdout.splitlines(), proc.stdout
     assert snapshot(tree) == after
 
 
@@ -619,6 +623,8 @@ def test_a_run_that_writes_no_pin_renders_a_file_left_behind_matrix_json(tree, d
 GENERATED = [
     pytest.param(STIX, "S10", "the STIX bundle", id="the STIX bundle"),
     pytest.param("evidence-gaps.json", "S16", "evidence-gaps.json", id="evidence-gaps.json"),
+    pytest.param("no-wild-observation.json", "S21", "no-wild-observation.json",
+                 id="no-wild-observation.json"),
 ]
 # Line endings other than the LF the generator writes. Read as text, each reads as LF.
 LINE_ENDINGS = [pytest.param(b"\r\n", id="CRLF"), pytest.param(b"\r", id="CR")]
@@ -644,8 +650,8 @@ def test_a_run_that_writes_no_pin_renders_a_file_that_differs_only_in_its_line_e
 
     proc = run_pin(tree, dvaa.path)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert (f"{name} disagreed with matrix.json, so the STIX bundle and evidence-gaps.json are rendered "
-            f"again:") in proc.stdout.splitlines(), proc.stdout
+    assert (f"{name} disagreed with matrix.json, so the STIX bundle, evidence-gaps.json "
+            f"and no-wild-observation.json are rendered again:") in proc.stdout.splitlines(), proc.stdout
     assert "nothing written" not in proc.stdout, proc.stdout
     assert snapshot(tree) == after
     validated = run_validator(tree)
@@ -665,7 +671,7 @@ def test_a_run_that_writes_no_pin_exits_1_when_a_page_has_no_place_for_its_evide
                             if not line.startswith(("- Tactic: [", "- Evidence: "))), encoding="utf-8")
     proc = run_pin(tree, dvaa.path)
     assert proc.returncode == 1, proc.stdout + proc.stderr
-    assert proc.stderr.startswith("FAIL: the STIX bundle, evidence-gaps.json and "
+    assert proc.stderr.startswith("FAIL: the STIX bundle, evidence-gaps.json, no-wild-observation.json and "
                                   "crosswalks/technique-crosswalk.json are written, but "
                                   "scripts/check_technique_pages.py --fix failed:\n"), proc.stderr
     assert "  - T-1004: References section does not list the evidence entries" in proc.stderr, proc.stderr
@@ -683,7 +689,7 @@ def test_a_write_exits_1_when_a_page_has_no_place_for_its_evidence_lines(tree, d
                             if not line.startswith(("- Tactic: [", "- Evidence: "))), encoding="utf-8")
     proc = run_pin(tree, dvaa.path)
     assert proc.returncode == 1, proc.stdout + proc.stderr
-    assert proc.stderr.startswith("FAIL: matrix.json, the STIX bundle, evidence-gaps.json and "
+    assert proc.stderr.startswith("FAIL: matrix.json, the STIX bundle, evidence-gaps.json, no-wild-observation.json and "
                                   "crosswalks/technique-crosswalk.json are written, but "
                                   "scripts/check_technique_pages.py --fix failed:\n"), proc.stderr
     assert "  - T-1004: References section does not list the evidence entries" in proc.stderr, proc.stderr

@@ -35,12 +35,24 @@ the committed copy differs from that rendering, so the list is never edited by h
 technique leaves it when an evidence entry that resolves is added to it in matrix.json
 and the file is rendered again.
 
+It writes no-wild-observation.json as well, the sorted ids of the techniques with no wild
+observation, by one rule: ``wildSampleCount`` is 0. The rule reads no other field. A
+technique's evidence tier may rest on a published report, so an ``observed`` technique is
+listed while no wild sample stands behind it, and a technique whose evidence array is empty
+is in evidence-gaps.json whatever its count. scripts/validate_matrix.py holds this file to
+its rendering in the same way.
+
+A technique's ``runtimeControls`` is not rendered: neither the bundle nor either list
+carries it.
+
 Usage::
 
     python3 scripts/generate_stix.py                  # writes stix/agent-threat-matrix-bundle.json
-                                                      # and evidence-gaps.json
+                                                      # evidence-gaps.json and
+                                                      # no-wild-observation.json
     python3 scripts/generate_stix.py --output P       # writes the bundle to P instead
     python3 scripts/generate_stix.py --gaps-output G  # writes the gap list to G instead
+    python3 scripts/generate_stix.py --unobserved-output U  # writes the no-observation list to U
 
 Exit 0 on success. Exit 1 when matrix.json references something the bundle cannot
 resolve or when the rendered bundle fails its own structural self-check.
@@ -56,11 +68,19 @@ ROOT = Path(__file__).resolve().parent.parent
 MATRIX = ROOT / "matrix.json"
 DEFAULT_OUTPUT = ROOT / "stix" / "agent-threat-matrix-bundle.json"
 DEFAULT_GAPS_OUTPUT = ROOT / "evidence-gaps.json"
+DEFAULT_UNOBSERVED_OUTPUT = ROOT / "no-wild-observation.json"
 GAPS_DESCRIPTION = ("The ids of the techniques in matrix.json whose evidence array is empty or "
                     "absent, sorted. Written by scripts/generate_stix.py from matrix.json, never "
                     "by hand; scripts/validate_matrix.py fails when this file differs from that "
                     "rendering. A technique leaves the list when an evidence entry that resolves is "
                     "added to it in matrix.json and this file is rendered again.")
+UNOBSERVED_DESCRIPTION = ("The ids of the techniques in matrix.json with no wild observation, sorted. The "
+                          "rule: a technique is listed when its wildSampleCount is 0, so the registry's "
+                          "honeypot telemetry held no sample of it at the read wildPrevalenceSource "
+                          "records. The evidence tier is not read: a technique may be observed in a "
+                          "published report and still be listed here. Written by "
+                          "scripts/generate_stix.py from matrix.json, never by hand; "
+                          "scripts/validate_matrix.py fails when this file differs from that rendering.")
 # The first line of the docstring, which ``python3 -OO`` strips.
 DESCRIPTION = "Render matrix.json as a STIX 2.1 bundle at stix/agent-threat-matrix-bundle.json."
 
@@ -130,6 +150,15 @@ def evidence_gaps(matrix: dict) -> list:
 
 def render_gaps(matrix: dict) -> str:
     return json.dumps({"description": GAPS_DESCRIPTION, "ids": evidence_gaps(matrix)}, indent=2) + "\n"
+
+
+def wild_unobserved(matrix: dict) -> list:
+    """The sorted ids of the techniques with no wild observation: a wildSampleCount of 0."""
+    return sorted(t["id"] for t in matrix["techniques"] if t["wildSampleCount"] == 0)
+
+
+def render_unobserved(matrix: dict) -> str:
+    return json.dumps({"description": UNOBSERVED_DESCRIPTION, "ids": wild_unobserved(matrix)}, indent=2) + "\n"
 
 
 def build_bundle(matrix: dict) -> dict:
@@ -313,6 +342,8 @@ def main(argv: list) -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="where to write the bundle")
     parser.add_argument("--gaps-output", type=Path, default=DEFAULT_GAPS_OUTPUT,
                         help="where to write the ids of the techniques with no evidence entry")
+    parser.add_argument("--unobserved-output", type=Path, default=DEFAULT_UNOBSERVED_OUTPUT,
+                        help="where to write the ids of the techniques with no wild observation")
     args = parser.parse_args(argv)
 
     matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
@@ -331,6 +362,12 @@ def main(argv: list) -> int:
     listed = f": {', '.join(gaps)}" if gaps else ""
     print(f"wrote {args.gaps_output}: {len(gaps)} of {len(matrix['techniques'])} techniques "
           f"carry no evidence entry{listed}")
+    args.unobserved_output.parent.mkdir(parents=True, exist_ok=True)
+    args.unobserved_output.write_text(render_unobserved(matrix), encoding="utf-8")
+    unobserved = wild_unobserved(matrix)
+    listed = f": {', '.join(unobserved)}" if unobserved else ""
+    print(f"wrote {args.unobserved_output}: {len(unobserved)} of {len(matrix['techniques'])} techniques "
+          f"have no wild observation (wildSampleCount 0){listed}")
     return 0
 
 
