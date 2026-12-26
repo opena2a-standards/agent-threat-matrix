@@ -66,7 +66,10 @@ docs/data-sources.md carries nothing but data as well, so it must equal its full
 from matrix.json: one table row per vocabulary entry, in matrix.json order, with its name, its
 id, its description and a link to the line each ``readBy`` citation names at its pinned
 commit, then one row per technique that maps no data source, in matrix.json order, with the
-HMA checks it lists. A ``|`` in a name or description is written ``\\|`` so it stays inside its
+HMA checks it lists. Between the two stand the rule of no-wild-observation.json and the runtime
+controls, a line that counts the techniques that name one and a table row per
+``runtimeControls`` entry, in matrix.json order, with a link to its test at the pinned commit.
+A ``|`` in a name or description is written ``\\|`` so it stays inside its
 cell. The list of unmapped techniques is committed there and cannot fall behind the data.
 ``--fix`` writes the page from the data when it is missing or differs.
 
@@ -93,7 +96,9 @@ does not hold what this check needs from it (see ``SHAPE``), in the line
 ``family`` and an ``evidenceTier``, a ``description`` that is absent, null or a string,
 ``hmaChecks`` and ``oasbControls`` that are each absent, null or an array of strings,
 ``dataSources`` that is absent, null or an array of objects with a string ``source``, ``tool``,
-``kind`` and ``ref``, and an ``evidence`` that is absent, null or an array of objects, each
+``kind`` and ``ref``, a ``runtimeControls`` that is absent, null or an array of objects, each
+with a string ``product``, ``control``, ``repository``, ``commit``, ``testPath`` and ``testName``
+and a ``note`` that is absent, null or a string, and an ``evidence`` that is absent, null or an array of objects, each
 with a string ``type``, ``reference`` and ``date`` and a ``note`` that is absent, null or a
 string, whose ``tactics`` array holds objects with a string ``id``, a ``name``, an ``order``
 and a string ``description``, and whose ``dataSources`` array holds objects with a string
@@ -130,6 +135,19 @@ DATA_SOURCES_INTRO = (
     "differs, and `--fix` rewrites it.")
 UNMAPPED_INTRO = ("These techniques map no data source in matrix.json, each listed with the HMA "
                   "checks matrix.json gives it.")
+UNOBSERVED_INTRO = (
+    "[`no-wild-observation.json`](../no-wild-observation.json) lists the ids of the techniques "
+    "with no wild observation, by one rule: `wildSampleCount` is 0, so the registry's honeypot "
+    "telemetry held no sample of the technique at the read `wildPrevalenceSource` records. It is "
+    "not `evidence-gaps.json`, which lists the techniques with no `evidence` entry. "
+    "`python3 scripts/generate_stix.py` writes both, and `scripts/validate_matrix.py` fails when "
+    "either differs from that rendering.")
+CONTROLS_INTRO = (
+    "A technique's `runtimeControls` names the controls that stop it while the agent runs, each "
+    "with the test in the product's repository that asserts the refusal, read at a pinned commit. "
+    "An entry says the control refused the act that test makes, not every form of the technique. "
+    "A technique without the field has no control recorded here, which does not say that none "
+    "exists.")
 NO_PROCEDURES = "No documented procedures yet."
 NO_MITIGATION = "No documented mitigations yet."
 OASB_URL = "https://oasb.ai"
@@ -671,9 +689,33 @@ def reading_code(reader: dict) -> str:
             f"{reader['path']}#L{reader['line']})")
 
 
+def control_test(entry: dict) -> str:
+    """The test a ``runtimeControls`` entry names, linked at its pinned commit."""
+    return (f"[{entry['testPath']}](https://github.com/{entry['repository']}/blob/{entry['commit']}/"
+            f"{entry['testPath']}), `{cell(entry['testName'])}`")
+
+
+def render_runtime_controls(techniques: list[dict]) -> list[str]:
+    """The Runtime controls section: how many techniques name a control, and one row per entry.
+    The control stands first, so no row reads as a row of the unmapped techniques."""
+    named = [t for t in techniques if t.get("runtimeControls")]
+    lines = ["## Runtime controls", "", CONTROLS_INTRO, "",
+             f"{len(named)} of {len(techniques)} techniques name a runtime control."]
+    if named:
+        lines += ["", "| Runtime control | Stops | Test that shows it | What the test asserts |",
+                  "|-----------------|-------|--------------------|-----------------------|"]
+        for t in named:
+            for entry in t["runtimeControls"]:
+                lines.append(f"| {cell(entry['product'])}: {cell(entry['control'])} "
+                             f"| [{t['id']}](../techniques/{t['id']}.md) {cell(t['name'])} "
+                             f"| {control_test(entry)} | {cell(entry.get('note') or '')} |")
+    return lines
+
+
 def render_data_sources_page(matrix: dict) -> str:
-    """docs/data-sources.md: the vocabulary with the code each entry cites, and the techniques
-    that map no data source with the HMA checks each lists."""
+    """docs/data-sources.md: the vocabulary with the code each entry cites, the rule of
+    no-wild-observation.json, the runtime controls, and the techniques that map no data source
+    with the HMA checks each lists."""
     lines = ["# Data sources", "", DATA_SOURCES_INTRO, "", "## Vocabulary", ""]
     if matrix["dataSources"]:
         lines += ["| Data source | Id | Description | Read by |",
@@ -684,6 +726,8 @@ def render_data_sources_page(matrix: dict) -> str:
                          f"| {cell(source['description'])} | {readers} |")
     else:
         lines.append("The vocabulary holds no data source.")
+    lines += ["", "## No wild observation", "", UNOBSERVED_INTRO, ""]
+    lines += render_runtime_controls(matrix["techniques"])
     lines += ["", "## Unmapped techniques", ""]
     unmapped = [t for t in matrix["techniques"] if not t.get("dataSources")]
     if unmapped:
@@ -788,6 +832,7 @@ def read_json(name: str):
 # What ``wrong_shape`` asks of a key it reads from an object: present, with any value;
 # present, as a string; absent, null or a string; absent, null or an array of strings;
 # absent, null or an array of objects each holding a string at every key of MAPPING_KEYS;
+# absent, null or an array of objects each holding what OBJECT_SHAPES asks at each key;
 # present, as an array of objects each holding every key of READER_KEYS, with any value.
 # Each but the first is worded as the reason line words it.
 ANY, STRING = "any value", "a string"
@@ -795,11 +840,16 @@ STRING_OR_NULL, STRINGS_OR_NULL = "a string or null", "an array of strings or nu
 MAPPINGS_OR_NULL = "an array of objects or null"
 ENTRIES_OR_NULL = "an array of evidence entries or null"
 CITATIONS = "an array of objects"
-OPTIONAL = (STRING_OR_NULL, STRINGS_OR_NULL, MAPPINGS_OR_NULL, ENTRIES_OR_NULL)
+CONTROLS_OR_NULL = "an array of runtime controls or null"
+OPTIONAL = (STRING_OR_NULL, STRINGS_OR_NULL, MAPPINGS_OR_NULL, ENTRIES_OR_NULL, CONTROLS_OR_NULL)
 # The keys of a technique's dataSources mapping, each joined into the Data Sources line.
 MAPPING_KEYS = ("source", "tool", "kind", "ref")
 # The keys of an evidence entry, each written into its Evidence line, and what each must hold.
 ENTRY_SHAPE = (("type", STRING), ("reference", STRING), ("date", STRING), ("note", STRING_OR_NULL))
+# The keys of a runtimeControls entry, each written into its row, and what each must hold.
+CONTROL_SHAPE = (("product", STRING), ("control", STRING), ("repository", STRING), ("commit", STRING),
+                 ("testPath", STRING), ("testName", STRING), ("note", STRING_OR_NULL))
+OBJECT_SHAPES = {ENTRIES_OR_NULL: ENTRY_SHAPE, CONTROLS_OR_NULL: CONTROL_SHAPE}
 # The keys of a readBy citation, each written into the link docs/data-sources.md shows for it.
 READER_KEYS = ("tool", "repository", "commit", "path", "line")
 
@@ -812,7 +862,8 @@ SHAPE = (
     ("techniques", (("id", STRING), ("name", ANY), ("tactic", ANY), ("family", ANY),
                     ("description", STRING_OR_NULL), ("hmaChecks", STRINGS_OR_NULL),
                     ("oasbControls", STRINGS_OR_NULL), ("evidenceTier", ANY),
-                    ("dataSources", MAPPINGS_OR_NULL), ("evidence", ENTRIES_OR_NULL))),
+                    ("dataSources", MAPPINGS_OR_NULL), ("evidence", ENTRIES_OR_NULL),
+                    ("runtimeControls", CONTROLS_OR_NULL))),
     ("tactics", (("id", STRING), ("name", ANY), ("order", ANY), ("description", STRING))),
     ("dataSources", (("id", STRING), ("name", STRING), ("description", STRING),
                      ("readBy", CITATIONS))),
@@ -863,13 +914,13 @@ def wrong_value(item: dict, field: str, kind: str, where: str) -> str | None:
                 if cause is not None:
                     return cause
         return None
-    if kind == ENTRIES_OR_NULL:
+    if kind in OBJECT_SHAPES:
         if not isinstance(value, list):
             return f"{where}.{field} is {json_type(value)}, not {kind}"
         for n, entry in enumerate(value):
             if not isinstance(entry, dict):
                 return f"{where}.{field}[{n}] is {json_type(entry)}, not an object"
-            for key, entry_kind in ENTRY_SHAPE:
+            for key, entry_kind in OBJECT_SHAPES[kind]:
                 cause = wrong_value(entry, key, entry_kind, f"{where}.{field}[{n}]")
                 if cause is not None:
                     return cause

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://threats.opena2a.org/schema/threat-matrix-v1.2.schema.json",
   "title": "AI Agent Threat Matrix 1.2",
-  "description": "Shape of matrix.json. Technique ids are T-NNNN, or T-NNNN.NNN for a sub-technique; sub-techniques sit flat in techniques[] and carry parentId. Of the nine technique fields required by 1.1, eight are unchanged and still required. Changed after the 1.2 release, a MAJOR step: the ninth, attackClass, which held the id of an entry in attackClasses[], is named family, and attackClass, still required, holds the technique's canonical attack class, one of the ten classes of canonical-classes.json. Every field added in 1.2 is optional. Added after the 1.2 release and required: wildPrevalence and wildSampleCount on every technique, and the top-level wildPrevalenceSource that says where and when they were read. Added after the 1.2 release and optional: the period of wildPrevalenceSource, the closed period the values cover. Changed after the 1.2 release, while no technique carried a data source: an entry of the top-level dataSources registry requires readBy, and the items of a technique's dataSources are objects that name the source and the check, signature or sensor field that uses it, where they were bare ids. Renamed after the 1.2 release: the definitions of an entry of attackClasses[] and of its id, which were named attackClass and attackClassId, are named family and familyId, since such an entry is a family; what they admit is unchanged, and the array keeps its name. scripts/validate_matrix.py checks this schema with an in-repo subset checker and then the cross-field rules the schema cannot express (see the x-semantic notes).",
+  "description": "Shape of matrix.json. Technique ids are T-NNNN, or T-NNNN.NNN for a sub-technique; sub-techniques sit flat in techniques[] and carry parentId. Of the nine technique fields required by 1.1, eight are unchanged and still required. Changed after the 1.2 release, a MAJOR step: the ninth, attackClass, which held the id of an entry in attackClasses[], is named family, and attackClass, still required, holds the technique's canonical attack class, one of the ten classes of canonical-classes.json. Every field added in 1.2 is optional. Added after the 1.2 release and required: wildPrevalence and wildSampleCount on every technique, and the top-level wildPrevalenceSource that says where and when they were read. Added after the 1.2 release and optional: the period of wildPrevalenceSource, the closed period the values cover. Added after the 1.2 release and optional: runtimeControls on a technique, the runtime controls that stop it, each with the test that shows the stop. Changed after the 1.2 release, while no technique carried a data source: an entry of the top-level dataSources registry requires readBy, and the items of a technique's dataSources are objects that name the source and the check, signature or sensor field that uses it, where they were bare ids. Renamed after the 1.2 release: the definitions of an entry of attackClasses[] and of its id, which were named attackClass and attackClassId, are named family and familyId, since such an entry is a family; what they admit is unchanged, and the array keeps its name. scripts/validate_matrix.py checks this schema with an in-repo subset checker and then the cross-field rules the schema cannot express (see the x-semantic notes).",
   "type": "object",
   "required": ["version", "name", "created", "updated", "stixNamespace", "tactics", "techniques", "attackClasses", "attackPaths", "dataSources", "wildPrevalenceSource"],
   "additionalProperties": false,
@@ -121,6 +121,13 @@
         "version": {
           "description": "Semantic version of this technique entry. Absent means 1.0.0.",
           "$ref": "#/$defs/semver"
+        },
+        "runtimeControls": {
+          "description": "The runtime controls, of any product, that stop an act of this technique, each with the test in that product's repository that shows the stop. An entry says the control refused the act its test makes, not every form of the technique. Absent means none is recorded, not that none exists.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/runtimeControl" },
+          "x-semantic": "no entry may repeat another's product, control, repository, commit, testPath and testName"
         }
       }
     },
@@ -243,6 +250,21 @@
         "name": { "type": "string" },
         "description": { "type": "string" },
         "techniques": { "type": "array", "items": { "$ref": "#/$defs/techniqueId" } }
+      }
+    },
+    "runtimeControl": {
+      "description": "One control that refuses an act of a technique while the agent runs, with the test that asserts the refusal, opened at a pinned commit. scripts/validate_matrix.py checks the shape of the entry and does not open the test.",
+      "type": "object",
+      "required": ["product", "control", "repository", "commit", "testPath", "testName"],
+      "additionalProperties": false,
+      "properties": {
+        "product": { "type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The product that carries the control." },
+        "control": { "type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The control's id or name, as the product writes it." },
+        "repository": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$", "description": "GitHub owner/name of the product's repository, which holds the test." },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The 40-hex sha of the commit at which the test was opened and read." },
+        "testPath": { "type": "string", "pattern": "^[^/\\s]([^\\s]*[^/\\s])?$", "description": "Path of the test file, relative to the repository root, at commit." },
+        "testName": { "type": "string", "pattern": "^\\S(.*\\S)?$", "description": "Name of the test in testPath that asserts the refusal, as its test runner prints it." },
+        "note": { "type": "string", "description": "What the test asserts, and the setting the control needs to refuse." }
       }
     }
   }

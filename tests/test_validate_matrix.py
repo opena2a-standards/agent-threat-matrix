@@ -28,7 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = ("matrix.json", "technique-ids.json", "schema/threat-matrix-v1.2.schema.json",
          "schema/consumer-readiness.json", "schema/evidence-sources.schema.json",
          "scripts/validate_matrix.py", "scripts/generate_stix.py",
-         "stix/agent-threat-matrix-bundle.json", "evidence-gaps.json", "evidence-sources.json")
+         "stix/agent-threat-matrix-bundle.json", "evidence-gaps.json", "no-wild-observation.json",
+         "evidence-sources.json")
 INPUT_SCHEMAS = ["schema/threat-matrix-v1.2.schema.json", "schema/consumer-readiness.json",
                  "schema/evidence-sources.schema.json"]
 
@@ -102,7 +103,8 @@ def test_shipped_tree_is_green():
 
 def test_committed_files_not_perturbed():
     proc = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--",
-                           "matrix.json", "technique-ids.json", "stix", "schema", "evidence-gaps.json"],
+                           "matrix.json", "technique-ids.json", "stix", "schema", "evidence-gaps.json",
+                           "no-wild-observation.json"],
                           capture_output=True, text=True, timeout=30)
     if proc.returncode == 0:
         assert proc.stdout.strip() == "", proc.stdout
@@ -1719,6 +1721,143 @@ def test_s16_missing_gap_list_is_red():
          "S16 evidence-gaps.json is missing; run scripts/generate_stix.py")
 
 
+# --------------------------------------------------------------------------- S21 no wild observation
+
+UNOBSERVED = "no-wild-observation.json"
+S21_STALE = f"S21 {UNOBSERVED} is not what scripts/generate_stix.py renders from matrix.json"
+
+
+def unobserved_ids(matrix: dict) -> list:
+    return sorted(t["id"] for t in matrix["techniques"] if t["wildSampleCount"] == 0)
+
+
+def test_shipped_unobserved_list_names_every_technique_with_no_wild_sample():
+    listed = load(ROOT, UNOBSERVED)
+    assert listed["ids"] == unobserved_ids(load(ROOT, "matrix.json"))
+    assert "wildSampleCount is 0" in listed["description"]
+
+
+def test_unobserved_list_is_byte_equal_on_a_second_run_and_the_generator_counts_it():
+    root = scratch_tree()
+    try:
+        shipped = (root / UNOBSERVED).read_bytes()
+        ids = unobserved_ids(load(root, "matrix.json"))
+        for _ in range(2):
+            (root / UNOBSERVED).unlink()
+            proc = subprocess.run(["python3", str(root / "scripts" / "generate_stix.py")],
+                                  capture_output=True, text=True, timeout=120)
+            assert proc.returncode == 0, proc.stdout + proc.stderr
+            assert (f"{root / UNOBSERVED}: {len(ids)} of 61 techniques have no wild observation "
+                    f"(wildSampleCount 0): {', '.join(ids)}") in proc.stdout, proc.stdout
+            assert (root / UNOBSERVED).read_bytes() == shipped
+    finally:
+        shutil.rmtree(root)
+
+
+def test_s21_a_listed_technique_given_samples_is_red(source):
+    def fn(root):
+        m = load(root, "matrix.json")
+        without_samples(m, "T-1001")
+        dump(root, "matrix.json", m)
+        regenerate_stix(root)
+        assert "T-1001" in load(root, UNOBSERVED)["ids"]
+        technique_of(m, "T-1001")["wildSampleCount"] = 12
+        dump(root, "matrix.json", m)
+    _red(mutate(fn, source), S21_STALE)
+
+
+def test_s21_list_edited_by_hand_is_red():
+    def fn(root):
+        listed = load(root, UNOBSERVED)
+        listed["ids"] = listed["ids"] + ["T-9999"]
+        dump(root, UNOBSERVED, listed)
+    _red(mutate(fn), S21_STALE)
+
+
+def test_s21_missing_list_is_red():
+    _red(mutate(lambda root: (root / UNOBSERVED).unlink()),
+         f"S21 {UNOBSERVED} is missing; run scripts/generate_stix.py")
+
+
+def test_the_evidence_tier_does_not_move_a_technique_on_or_off_the_unobserved_list():
+    root = scratch_tree()
+    try:
+        before = load(root, UNOBSERVED)["ids"]
+        m = load(root, "matrix.json")
+        for t in m["techniques"]:
+            t["evidenceTier"] = "observed"
+        dump(root, "matrix.json", m)
+        regenerate_stix(root)
+        assert load(root, UNOBSERVED)["ids"] == before
+    finally:
+        shutil.rmtree(root)
+
+
+# --------------------------------------------------------------------------- S22 runtime controls
+
+CONTROL = {"product": "Example Gateway", "control": "EG-7", "repository": "example-org/example-gateway",
+           "commit": "0" * 40, "testPath": "tests/test_gateway.py", "testName": "test_refuses_the_act"}
+
+
+def run_with_controls(controls) -> subprocess.CompletedProcess:
+    """The validator on a copy of the tree whose T-1001 carries controls, rendered again."""
+    def fn(root):
+        m = load(root, "matrix.json")
+        technique_of(m, "T-1001")["runtimeControls"] = controls
+        dump(root, "matrix.json", m)
+        regenerate_stix(root)
+    return mutate(fn)
+
+
+def test_a_runtime_control_of_any_product_is_accepted_and_counted():
+    named = sum(1 for t in load(ROOT, "matrix.json")["techniques"] if t.get("runtimeControls"))
+    proc = run_with_controls([CONTROL, dict(CONTROL, testName="test_refuses_it_again", note="A note.")])
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert f" {named + 1} techniques name a runtime control with the test that shows the stop," in proc.stdout
+
+
+@pytest.mark.parametrize("field", sorted(CONTROL))
+def test_a_runtime_control_missing_a_field_is_refused(field):
+    entry = {key: value for key, value in CONTROL.items() if key != field}
+    _red(run_with_controls([entry]),
+         f"matrix.techniques[0].runtimeControls[0]: missing required property '{field}'")
+
+
+@pytest.mark.parametrize("field, value", [
+    ("testPath", ""), ("testPath", " "), ("testPath", "/tests/test_gateway.py"), ("testPath", "tests/"),
+    ("testName", ""), ("product", ""), ("control", ""), ("repository", "example-gateway"),
+    ("commit", "main"), ("commit", "0" * 12),
+])
+def test_a_runtime_control_with_a_field_that_names_nothing_is_refused(field, value):
+    _red(run_with_controls([dict(CONTROL, **{field: value})]),
+         f"matrix.techniques[0].runtimeControls[0].{field}: {value!r} does not match")
+
+
+def test_an_empty_runtime_controls_array_is_refused():
+    _red(run_with_controls([]), "matrix.techniques[0].runtimeControls: 0 item(s), fewer than the minimum 1")
+
+
+def test_s22_a_repeated_runtime_control_is_red():
+    _red(run_with_controls([CONTROL, dict(CONTROL, note="The same test, noted.")]),
+         "S22 T-1001: runtimeControls[1] repeats runtimeControls[0]")
+
+
+def test_the_generated_files_do_not_carry_the_runtime_controls():
+    root = scratch_tree()
+    try:
+        rels = ("stix/agent-threat-matrix-bundle.json", "evidence-gaps.json", UNOBSERVED)
+        before = [(root / rel).read_bytes() for rel in rels]
+        m = load(root, "matrix.json")
+        assert any(t.pop("runtimeControls", None) for t in m["techniques"])
+        for t in m["techniques"]:
+            t.pop("runtimeControls", None)
+        dump(root, "matrix.json", m)
+        regenerate_stix(root)
+        assert [(root / rel).read_bytes() for rel in rels] == before
+    finally:
+        shutil.rmtree(root)
+
+
 # --------------------------------------------------------------------------- schema patterns
 # A JSON Schema pattern is an ECMA-262 regular expression. Python's re reads some of the same
 # text another way: its $ also matches before a final newline, so "T-1001\n" passed
@@ -1858,7 +1997,7 @@ def test_white_space_and_its_complement_are_the_code_points_ecma_262_names(valid
 # --------------------------------------------------------------------------- trees the sync wrote
 # scripts/sync_wild_prevalence.py writes on each technique the samples a period serves, with
 # a honeypot-telemetry entry dated with its read on each technique served samples and none on
-# the others, and renders the STIX bundle and evidence-gaps.json again.
+# the others, and renders the STIX bundle, evidence-gaps.json and no-wild-observation.json again.
 
 
 def days_ago(days: int) -> str:
@@ -1912,6 +2051,8 @@ SOURCE_CASES = [
     pytest.param(test_generator_prints_the_techniques_left_without_evidence,
                  id="the techniques left without evidence"),
     pytest.param(test_s16_gap_list_edited_by_hand_is_red, id="a gap list edited by hand"),
+    pytest.param(test_s21_a_listed_technique_given_samples_is_red,
+                 id="samples on a technique the no-observation list holds"),
 ]
 
 

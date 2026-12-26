@@ -1052,6 +1052,33 @@ def test_the_data_sources_page_follows_a_mapping_and_a_new_entry_in_the_data(tre
     assert run_checker(tree).returncode == 0
 
 
+def test_the_data_sources_page_counts_and_links_the_runtime_controls():
+    text = (ROOT / CHK.DATA_SOURCES_PAGE).read_text(encoding="utf-8")
+    named = [t for t in SHIPPED["techniques"] if t.get("runtimeControls")]
+    assert f"{len(named)} of {len(SHIPPED['techniques'])} techniques name a runtime control." in text.splitlines()
+    for technique in named:
+        for entry in technique["runtimeControls"]:
+            url = f"https://github.com/{entry['repository']}/blob/{entry['commit']}/{entry['testPath']}"
+            rows = [row for row in text.splitlines()
+                    if row.startswith(f"| {entry['product']}: {entry['control']} |")
+                    and f"[{technique['id']}]" in row]
+            assert len(rows) == 1, technique["id"]
+            assert f"[{entry['testPath']}]({url}), `{entry['testName']}`" in rows[0]
+
+
+def test_the_data_sources_page_follows_the_runtime_controls_in_the_data(tree):
+    path = tree / "matrix.json"
+    matrix = json.loads(path.read_text(encoding="utf-8"))
+    for technique in matrix["techniques"]:
+        technique.pop("runtimeControls", None)
+    path.write_text(json.dumps(matrix, indent=2) + "\n", encoding="utf-8")
+    assert run_checker(tree).returncode == 1
+    assert run_checker(tree, "--fix").returncode == 0
+    text = (tree / CHK.DATA_SOURCES_PAGE).read_text(encoding="utf-8")
+    assert f"0 of {len(matrix['techniques'])} techniques name a runtime control." in text.splitlines()
+    assert "| Runtime control |" not in text
+
+
 def test_a_missing_data_sources_page_is_red_and_written(tree):
     page = tree / CHK.DATA_SOURCES_PAGE
     shipped = page.read_text(encoding="utf-8")

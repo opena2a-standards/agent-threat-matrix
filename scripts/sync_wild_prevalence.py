@@ -18,8 +18,8 @@ read date as its date and the period bounds in its note, after the technique's o
 entries, and none on the others. It leaves every other evidence entry as it was, drops an
 ``evidence`` array it leaves empty, and writes no other technique field. When it writes
 matrix.json it also moves ``updated`` to today if it is older, as scripts/validate_matrix.py
-requires of any change, renders the STIX bundle and evidence-gaps.json again with
-scripts/generate_stix.py, whose objects take their ``modified`` date from ``updated``,
+requires of any change, renders the STIX bundle, evidence-gaps.json and no-wild-observation.json
+again with scripts/generate_stix.py, whose objects take their ``modified`` date from ``updated``,
 renders crosswalks/technique-crosswalk.json again with scripts/build_technique_crosswalk.py,
 which records the sha256 of matrix.json and dates the file with the latest of ``updated``
 and the read dates of its vendored inputs, and then runs
@@ -29,8 +29,8 @@ whose lines differ from them, so the run writes the Evidence lines of the entrie
 script wrote and drops those of the entries it dropped.
 
 A run that leaves matrix.json as it is renders those files and runs that check in the same
-way when one of them disagrees with matrix.json: when the STIX bundle or evidence-gaps.json
-differs from what scripts/generate_stix.py renders from it, crosswalks/technique-crosswalk.json
+way when one of them disagrees with matrix.json: when the STIX bundle, evidence-gaps.json or
+no-wild-observation.json differs from what scripts/generate_stix.py renders from it, crosswalks/technique-crosswalk.json
 differs from what scripts/build_technique_crosswalk.py renders or cannot be rendered, or
 scripts/check_technique_pages.py exits 1. A run that writes matrix.json and then cannot
 render one of them, as when a vendored input of the crosswalk is absent, leaves the tree so,
@@ -337,14 +337,14 @@ def read_or_none(path: Path):
 
 
 def stale_renderings() -> list:
-    """The files rendered from matrix.json that disagree with it: the STIX bundle and
-    evidence-gaps.json where they differ from what scripts/generate_stix.py renders,
+    """The files rendered from matrix.json that disagree with it: the STIX bundle,
+    evidence-gaps.json and no-wild-observation.json where they differ from what scripts/generate_stix.py renders,
     crosswalks/technique-crosswalk.json where it differs from what
     scripts/build_technique_crosswalk.py renders or cannot be rendered, and the pages
     scripts/check_technique_pages.py checks where it exits 1.
 
-    The three files are compared as bytes with the UTF-8 encoding of their rendering, as
-    scripts/validate_matrix.py compares the bundle and evidence-gaps.json (S10, S16). Read as
+    The four files are compared as bytes with the UTF-8 encoding of their rendering, as
+    scripts/validate_matrix.py compares the first three (S10, S16, S21). Read as
     text, a file whose lines end in CRLF or CR reads the same as the rendering, whose lines
     end in LF, and the validator still fails on it."""
     stale = []
@@ -358,6 +358,8 @@ def stale_renderings() -> list:
         stale.append("the STIX bundle")
     if read_or_none(stix.DEFAULT_GAPS_OUTPUT) != stix.render_gaps(matrix).encode("utf-8"):
         stale.append("evidence-gaps.json")
+    if read_or_none(stix.DEFAULT_UNOBSERVED_OUTPUT) != stix.render_unobserved(matrix).encode("utf-8"):
+        stale.append("no-wild-observation.json")
     builder = load_script(CROSSWALK_BUILDER)
     try:
         crosswalk = builder.render(ROOT).encode("utf-8")
@@ -379,8 +381,8 @@ def failed_after(written: list, step: str) -> str:
 
 
 def render_from_matrix(written: list) -> bool:
-    """Render the STIX bundle and evidence-gaps.json, then crosswalks/technique-crosswalk.json,
-    from matrix.json, and then run scripts/check_technique_pages.py --fix.
+    """Render the STIX bundle, evidence-gaps.json and no-wild-observation.json, then
+    crosswalks/technique-crosswalk.json, from matrix.json, and then run scripts/check_technique_pages.py --fix.
 
     Return True when every step exits 0. When a step fails, print its FAIL line, which names
     the files in written, those written before this ran, and the files the steps before it
@@ -393,7 +395,7 @@ def render_from_matrix(written: list) -> bool:
         print(f"{failed_after(written, 'scripts/generate_stix.py')}: "
               f"{proc.stderr.strip() or proc.stdout.strip()}", file=sys.stderr)
         return False
-    written += ["the STIX bundle", "evidence-gaps.json"]
+    written += ["the STIX bundle", "evidence-gaps.json", "no-wild-observation.json"]
     # The crosswalk records the sha256 of matrix.json, and scripts/check_technique_crosswalk.py
     # fails when it differs from a fresh rendering, so it is rendered from the file as it is now.
     crosswalk = subprocess.run([sys.executable, str(CROSSWALK_BUILDER)],
@@ -517,9 +519,9 @@ def main(argv=None) -> int:
         print(f"{held}.")
         if not render_from_matrix([]):
             return 1
-        print(f"{listed(stale)} disagreed with matrix.json, so the STIX bundle, evidence-gaps.json and "
-              f"crosswalks/technique-crosswalk.json are rendered again, and the technique pages list "
-              f"the evidence entries matrix.json carries.")
+        print(f"{listed(stale)} disagreed with matrix.json, so the STIX bundle, evidence-gaps.json, "
+              f"no-wild-observation.json and crosswalks/technique-crosswalk.json are rendered again, and "
+              f"the technique pages list the evidence entries matrix.json carries.")
         return 0
 
     if matrix["updated"] < today:
@@ -532,7 +534,7 @@ def main(argv=None) -> int:
           f"{len(matrix['techniques'])} techniques from "
           f"{API_URL}, read {read_date}: {report['aboveZero']} above 0, and a {TELEMETRY} evidence "
           f"entry dated {read_date} on the {report['withSamples']} with a wildSampleCount above 0. "
-          f"updated is {matrix['updated']}, the STIX bundle, evidence-gaps.json and "
+          f"updated is {matrix['updated']}, the STIX bundle, evidence-gaps.json, no-wild-observation.json and "
           f"crosswalks/technique-crosswalk.json are rendered again, and the technique pages list "
           f"the evidence entries matrix.json now carries.")
     if report["absent"]:
