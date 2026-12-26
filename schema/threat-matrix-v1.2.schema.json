@@ -99,6 +99,7 @@
         },
         "attackMapping": { "type": "array", "items": { "$ref": "#/$defs/attackMappingEntry" } },
         "atlasMapping": { "type": "array", "items": { "$ref": "#/$defs/atlasMappingEntry" } },
+        "safMcpMapping": { "type": "array", "items": { "$ref": "#/$defs/safMcpMappingEntry" } },
         "dataSources": {
           "description": "The data sources a defender collects to see this technique, each with the check, signature or sensor field that uses it for this technique. Absent or empty means unmapped.",
           "type": "array",
@@ -147,6 +148,16 @@
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "pattern": "^AML\\.T[0-9]{4}(\\.[0-9]{3})?$", "description": "MITRE ATLAS technique or sub-technique id" },
+        "relationship": { "$ref": "#/$defs/mappingRelationship" },
+        "note": { "type": "string" }
+      }
+    },
+    "safMcpMappingEntry": {
+      "type": "object",
+      "required": ["id", "relationship"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^SAF-T[0-9]{4}$", "description": "SAF-MCP (Secure Agentic Framework for Model Context Protocol, formerly SAFE-MCP) technique id" },
         "relationship": { "$ref": "#/$defs/mappingRelationship" },
         "note": { "type": "string" }
       }

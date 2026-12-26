@@ -382,7 +382,7 @@ READS = {
     },
     "check_cross_references.py": {
         None: ("techniques", "attackClasses", "version"),
-        "techniques": ("id", "attackMapping", "atlasMapping"),
+        "techniques": ("id", "name", "attackMapping", "atlasMapping", "safMcpMapping"),
         "attackClasses": ("id",),
     },
     "check_attribution.py": {

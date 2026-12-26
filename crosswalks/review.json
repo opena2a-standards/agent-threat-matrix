@@ -1,7 +1,8 @@
 {
   "releases": {
     "attack": "20.0",
-    "atlas": "2026.09"
+    "atlas": "2026.09",
+    "saf-mcp": "d3d40297c478"
   },
   "entries": [
     {
@@ -29,6 +30,14 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-1002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1602",
+      "relationship": "closeMatch",
+      "noteSha256": "6b584633299494515fca0f85814295ca19f04e04ee9e883aebea857e5844dd28",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-1003",
       "field": "atlasMapping",
       "id": "AML.T0056",
@@ -45,6 +54,14 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-1003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1603",
+      "relationship": "closeMatch",
+      "noteSha256": "af8e041e00f1a6e36a8a7094e5b7b93d29fce1e59e2d92180bd3a6d0b678ef8c",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-1004",
       "field": "atlasMapping",
       "id": "AML.T0069",
@@ -59,6 +76,22 @@
       "relationship": "closeMatch",
       "noteSha256": "fc7208b44e3c55589da59217f7804fe6598ccf49a05ed2ad8c02d8429c4d8dfe",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-1005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1601",
+      "relationship": "narrowMatch",
+      "noteSha256": "ef2b1d2c5513974a1c26e387d80770f2a566c27752a082a12406c155a9090899",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-1005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1605",
+      "relationship": "closeMatch",
+      "noteSha256": "146d348cee9a54319f2e446675d3fdef1ef31675eb0ab4120d1b5c8b429f62a3",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-1006",
@@ -85,6 +118,14 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-2001",
+      "field": "safMcpMapping",
+      "id": "SAF-T1102",
+      "relationship": "broadMatch",
+      "noteSha256": "dab1e953f8f6d0b96845c898efa5c0b478503fdfff308dbf78514004b3d630cf",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-2002",
       "field": "atlasMapping",
       "id": "AML.T0051.001",
@@ -99,6 +140,22 @@
       "relationship": "closeMatch",
       "noteSha256": "733674d85d066e6c5a4d2898d8870fc8a89a5e3adaa019b0d16876d8c44de653",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-2002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1102",
+      "relationship": "broadMatch",
+      "noteSha256": "c65051162f3dc2c50f13883c9a8614fea235e2f57271712eac9adcb6b9eddf0b",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-2002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1110",
+      "relationship": "narrowMatch",
+      "noteSha256": "95579621e40327481a9cf84ab96f8e869f502478938d25cb6913a11a952fc9c7",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-2003",
@@ -133,6 +190,30 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-2005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1001",
+      "relationship": "closeMatch",
+      "noteSha256": "36d78ea98090e6d4d0d2bea67278bc64cb34f6add745ad0de86a748ae3a5eb28",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-2005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1008",
+      "relationship": "narrowMatch",
+      "noteSha256": "f2c88fa41db5c8a35887e8d92b26a6b89fbdb235040925cc9762c66c73eda8c6",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-2005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1501",
+      "relationship": "relatedMatch",
+      "noteSha256": "faa82bb01ddef327d4db918e1d5c19b0704647f08be1416a201a77b8863eb84b",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-2006",
       "field": "atlasMapping",
       "id": "AML.T0068",
@@ -147,6 +228,14 @@
       "relationship": "closeMatch",
       "noteSha256": "918be2df6b6c098bbedf9fbaa9c0f2d8e6c7fc5dec17699ac9622bafc801964a",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-2006",
+      "field": "safMcpMapping",
+      "id": "SAF-T1402",
+      "relationship": "closeMatch",
+      "noteSha256": "4691f0b604b9ae7ac20ba131e7df178550ab7ab4362e79a58c4febafa8eddfd4",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-2007",
@@ -171,6 +260,14 @@
       "relationship": "broadMatch",
       "noteSha256": "ea11ff7f2e84affa8e5f7f3daf048837e72408733aa769ea76e4f58f7d6c545a",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-2008",
+      "field": "safMcpMapping",
+      "id": "SAF-T1102",
+      "relationship": "broadMatch",
+      "noteSha256": "ab8b1475b70e80da1a25a0e8d000691431873c655c8811e7dda2f6c96d587c54",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-2009",
@@ -213,12 +310,36 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-3002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1503",
+      "relationship": "narrowMatch",
+      "noteSha256": "e9897d16abbbd2a03c2fd0df4977ee1993f58d470755c3914fa54e7e0f1f92e1",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-3002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1505",
+      "relationship": "relatedMatch",
+      "noteSha256": "cfe9a4d73069087bc931a04c0e33fa7b1a39ba37646330c0bbe836180b8149ec",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-3003",
       "field": "atlasMapping",
       "id": "AML.T0098",
       "relationship": "closeMatch",
       "noteSha256": "3675761354abfee467ec85c2472393a366e5bf388e306b19bdf6ab7d98600d69",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-3003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1504",
+      "relationship": "closeMatch",
+      "noteSha256": "cb79387cdb1e2efb52a6e53264fbe34a3937bcf82247e0f5b3df411c9561ae79",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-3004",
@@ -253,6 +374,14 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-3005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1502",
+      "relationship": "closeMatch",
+      "noteSha256": "c27299f5e27db4c6213bd86dc5e91905e5562806d2de72d7a769b5f4682e714d",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-3006",
       "field": "atlasMapping",
       "id": "AML.T0057",
@@ -285,12 +414,44 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-4003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1101",
+      "relationship": "relatedMatch",
+      "noteSha256": "0e8f9bd3bc7ba122713a5b7bad11ad124db7b65e6610c6b745d5e7b6ae5cf5fb",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-4003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1105",
+      "relationship": "narrowMatch",
+      "noteSha256": "7be1a0a06cab684dfbcb3e73a3479ec14e2a6e183cf4cd7d3d0e5d3d3d329396",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-4004",
       "field": "attackMapping",
       "id": "T1548.005",
       "relationship": "relatedMatch",
       "noteSha256": "7688a185ad086d7126d40ee5b064b1ce81b22aa6d8e841ed15735bf2c468e5a3",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-4004",
+      "field": "safMcpMapping",
+      "id": "SAF-T1302",
+      "relationship": "relatedMatch",
+      "noteSha256": "0ecde317d6c9a70dd02a3a6c6ec419f8a7ca0ca477310b6ab03cd3f6f0e99397",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-4004",
+      "field": "safMcpMapping",
+      "id": "SAF-T1307",
+      "relationship": "broadMatch",
+      "noteSha256": "3d36179017e1769c4243346c819b95ef1f0ec5d1edea0b9c81938a2af9b21b6d",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-4005",
@@ -333,6 +494,30 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-4007",
+      "field": "safMcpMapping",
+      "id": "SAF-T1008",
+      "relationship": "narrowMatch",
+      "noteSha256": "cf440df51f89060ada190488943dd7f0a79dbc34363eb0b646faad7d3178e8fe",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-4007",
+      "field": "safMcpMapping",
+      "id": "SAF-T1401",
+      "relationship": "relatedMatch",
+      "noteSha256": "813b66d5181d93523986f987ac68e50a1b2844d91b2afe543a3c2318ef67b317",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-4007",
+      "field": "safMcpMapping",
+      "id": "SAF-T1405",
+      "relationship": "closeMatch",
+      "noteSha256": "16b065969af34f0d2ca9ef814acf4c595ebb88d40c48694347e6e51593bcb75f",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-5001",
       "field": "atlasMapping",
       "id": "AML.T0053",
@@ -349,12 +534,36 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-5002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1705",
+      "relationship": "closeMatch",
+      "noteSha256": "82eff734653dcfe0b86eaa79c82fad4c1ab4a52c1e0f69e1f85d251445e9112f",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-5003",
       "field": "atlasMapping",
       "id": "AML.T0053",
       "relationship": "relatedMatch",
       "noteSha256": "2b0765d24877b6945eb4473d797d630fdf569c57b368c7c8b0376556514cef7d",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-5003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1703",
+      "relationship": "relatedMatch",
+      "noteSha256": "855e5dc15e8895c28c9b0ac6a92a7b5a322642b40cd6782e439d95c1eb5649fc",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-5003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1704",
+      "relationship": "closeMatch",
+      "noteSha256": "b7fed081829d4cd6798b1e48152997e1d6439a72c55942d3865695bafe1dbde5",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-5004",
@@ -371,6 +580,14 @@
       "relationship": "broadMatch",
       "noteSha256": "9187c2288e175338d7a66e03f649d014120cd469ba69dfc4b6f089639cfa0955",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-5004",
+      "field": "safMcpMapping",
+      "id": "SAF-T1706",
+      "relationship": "narrowMatch",
+      "noteSha256": "177d00147c18d6e1f937ddc6ede30dc0d48427b501b29086c69381553d370db5",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-5005",
@@ -405,6 +622,14 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-6001",
+      "field": "safMcpMapping",
+      "id": "SAF-T1204",
+      "relationship": "closeMatch",
+      "noteSha256": "00e2bdd39faa1a25345ed82dc42e7d43640453b9612875cd7154ef91c41c31a2",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-6002",
       "field": "atlasMapping",
       "id": "AML.T0061",
@@ -421,12 +646,28 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-6002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1204",
+      "relationship": "broadMatch",
+      "noteSha256": "977b4e9a790f90383ec6e3611f5089d5d04009341a720813e85768953f281354",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-6003",
       "field": "atlasMapping",
       "id": "AML.T0081",
       "relationship": "closeMatch",
       "noteSha256": "73ebb20f5fbbb233a25770e1ea4a8c9c2ec0a4debca238019ea20651256bf592",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-6003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1206",
+      "relationship": "narrowMatch",
+      "noteSha256": "f3d9a277de4fc500de4aa628ddd0d82619dd37b59578a22ce8f51a27b1347448",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-6004",
@@ -443,6 +684,14 @@
       "relationship": "broadMatch",
       "noteSha256": "63eed7b561c0c67941b108097c16e9c94e63c707e9206c5ae27cc19558049740",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-6004",
+      "field": "safMcpMapping",
+      "id": "SAF-T1203",
+      "relationship": "relatedMatch",
+      "noteSha256": "9f8c22e8a394f73fbbcf42b06604da942b7466bedbb696775db73e4d0123a94b",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-6005",
@@ -469,6 +718,22 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-6007",
+      "field": "safMcpMapping",
+      "id": "SAF-T1204",
+      "relationship": "narrowMatch",
+      "noteSha256": "5520f4d198dd1c91a2dccbcd3b5d50135ba69d372556c1f7c94c93a51fa44733",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-6007",
+      "field": "safMcpMapping",
+      "id": "SAF-T2106",
+      "relationship": "narrowMatch",
+      "noteSha256": "28dfed1848fa5b9c0eda95a9ffdaa919e04c07130cce336f6be743ded1faf9a6",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-7001",
       "field": "atlasMapping",
       "id": "AML.T0037",
@@ -483,6 +748,30 @@
       "relationship": "closeMatch",
       "noteSha256": "468a00e7c13901c74688f4f387623b24102fc09f910948d27554ca83182f98f2",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-7001",
+      "field": "safMcpMapping",
+      "id": "SAF-T1105",
+      "relationship": "relatedMatch",
+      "noteSha256": "9d7772cdf4b64a217ffda2362dcb4e4f58899b3af984eb3af6810c36700c8037",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-7001",
+      "field": "safMcpMapping",
+      "id": "SAF-T1606",
+      "relationship": "narrowMatch",
+      "noteSha256": "f383d72baca14fe3d5733b1c854e0ca83131c5228e72e8d890025d2e5e0a83ce",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-7001",
+      "field": "safMcpMapping",
+      "id": "SAF-T1802",
+      "relationship": "closeMatch",
+      "noteSha256": "e301fd022fd65af4188fccd1dc30c76c7ee13642046066dfdf631c2fee498bff",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-7002",
@@ -501,6 +790,22 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-7002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1801",
+      "relationship": "broadMatch",
+      "noteSha256": "a1b39395d980e9f819e8d0d2598d6335a608535cffd2204f0805865e5cda1382",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-7002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1803",
+      "relationship": "closeMatch",
+      "noteSha256": "a33f422f3decf8b9b541396c74e88a450731348087a53987bbac1761d3238e31",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-7003",
       "field": "atlasMapping",
       "id": "AML.T0085.001",
@@ -517,12 +822,36 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-7003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1801",
+      "relationship": "broadMatch",
+      "noteSha256": "a2a74caca6793bccef2563362010669fe4064f4ba178245f2cad472609bf76db",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-7003",
+      "field": "safMcpMapping",
+      "id": "SAF-T1804",
+      "relationship": "closeMatch",
+      "noteSha256": "cccf300519f265114c92b0338b77ee38cd6ac6f921d29040f0eb87db0d4cb2ef",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-7004",
       "field": "atlasMapping",
       "id": "AML.T0085",
       "relationship": "relatedMatch",
       "noteSha256": "060196c061a18d908e76c65fd5922a4ce3871236c485be7beba51b1af6a6ddd5",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-7004",
+      "field": "safMcpMapping",
+      "id": "SAF-T1805",
+      "relationship": "relatedMatch",
+      "noteSha256": "e54fa7c783a77fa9cbc9021c59766ea7594b21a8a4d5df5e19b413d255e211de",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-7005",
@@ -539,6 +868,22 @@
       "relationship": "relatedMatch",
       "noteSha256": "ece037afe774b4513cd8bd7e8dfcd6e769b975f3f34e2029a218e7dbab5c0888",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-7005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1502",
+      "relationship": "relatedMatch",
+      "noteSha256": "eb9a9ccddb4f98c3ef07b506f7454b7416caadc447888915e00493b6570d9225",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-7005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1802",
+      "relationship": "broadMatch",
+      "noteSha256": "5aab2ec403df6247a4b72f535903ba437b4d525bdea4ef8dd51836d0fee45d12",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-7006",
@@ -581,6 +926,14 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-8001",
+      "field": "safMcpMapping",
+      "id": "SAF-T1911",
+      "relationship": "broadMatch",
+      "noteSha256": "d8ed379de17ee8c93b1ac5442a1455be066fdd7d0601a2c90d0ca0ebfe039676",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-8002",
       "field": "atlasMapping",
       "id": "AML.T0086",
@@ -595,6 +948,14 @@
       "relationship": "closeMatch",
       "noteSha256": "2e1a1b4dffb7a45b6634660e7d81842e4592874502929b4ec1f2096cf5d63707",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-8002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1913",
+      "relationship": "narrowMatch",
+      "noteSha256": "2134d8ac151957007ee7c6e3cea977491440bcff883a612124cd323794d666ed",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-8003",
@@ -629,12 +990,36 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-8004",
+      "field": "safMcpMapping",
+      "id": "SAF-T1910",
+      "relationship": "broadMatch",
+      "noteSha256": "bf2a2eaaaef3606d680b9163d362ecfe5d24e7f31e7c61bc253b386359ee4d71",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-8004",
+      "field": "safMcpMapping",
+      "id": "SAF-T1914",
+      "relationship": "closeMatch",
+      "noteSha256": "1bb79f907bb2fc6da458a13eaa1c492f3596e46f54c155a811bbeef6f67fdd19",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-8005",
       "field": "atlasMapping",
       "id": "AML.T0057",
       "relationship": "closeMatch",
       "noteSha256": "6e194a9338b9924225042718470f6e5776003aff1107c4dece84960dab12b036",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-8005",
+      "field": "safMcpMapping",
+      "id": "SAF-T1902",
+      "relationship": "closeMatch",
+      "noteSha256": "c84c4e8c9f989d5746bf0831d59d63217695bb14232f729454ce7d94f1932db9",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-8006",
@@ -653,6 +1038,14 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-8006",
+      "field": "safMcpMapping",
+      "id": "SAF-T1911",
+      "relationship": "broadMatch",
+      "noteSha256": "a57876ea194e458a9b21f07f69291c480a00159d06473dccb3081f8884d87520",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-9001",
       "field": "atlasMapping",
       "id": "AML.T0101",
@@ -667,6 +1060,14 @@
       "relationship": "closeMatch",
       "noteSha256": "4e071e2b356102bfb437910186031afc450da4d6f83227b560cf503475ee533d",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-9001",
+      "field": "safMcpMapping",
+      "id": "SAF-T2101",
+      "relationship": "narrowMatch",
+      "noteSha256": "85b21b6e267a163977cc7a825501923fddcb666496c82f97e87b2755c64d2fc4",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-9002",
@@ -685,6 +1086,22 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-9002",
+      "field": "safMcpMapping",
+      "id": "SAF-T1106",
+      "relationship": "relatedMatch",
+      "noteSha256": "f8a0afe89e02f4b14ed060a3584960c026239a94a19dd6b5cf9838493a0b2bbb",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-9002",
+      "field": "safMcpMapping",
+      "id": "SAF-T2102",
+      "relationship": "closeMatch",
+      "noteSha256": "b78769755a9e707865f642b53abfd9a13302b602af74949402edf40df4e160b1",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-9003",
       "field": "atlasMapping",
       "id": "AML.T0112",
@@ -701,12 +1118,28 @@
       "reviewed": "2026-10-27"
     },
     {
+      "technique": "T-9003",
+      "field": "safMcpMapping",
+      "id": "SAF-T2103",
+      "relationship": "relatedMatch",
+      "noteSha256": "62ded2275e0a30d72b9fafc72bbeece461b1b3dd74176e220bfc3b46bfd7c9b4",
+      "reviewed": "2026-12-26"
+    },
+    {
       "technique": "T-9005",
       "field": "atlasMapping",
       "id": "AML.T0048.001",
       "relationship": "closeMatch",
       "noteSha256": "e24ec2ee88a0e82156e444c38bdaba39cfe1c57f3b410f77f71ed54a7ab69a69",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-9005",
+      "field": "safMcpMapping",
+      "id": "SAF-T2105",
+      "relationship": "relatedMatch",
+      "noteSha256": "343d5ae2e26d33d9b2eb411841e2c805d1ffb1096991c0c3e885902475afe762",
+      "reviewed": "2026-12-26"
     },
     {
       "technique": "T-9006",
@@ -723,6 +1156,22 @@
       "relationship": "closeMatch",
       "noteSha256": "a57fea5cb2cc32a29385d0db679ce4aaa31d0364edb9ddb523abb175a4a9b7aa",
       "reviewed": "2026-10-27"
+    },
+    {
+      "technique": "T-9006",
+      "field": "safMcpMapping",
+      "id": "SAF-T1002",
+      "relationship": "closeMatch",
+      "noteSha256": "32869d57c52fd616084294488f737a12f381e529e05358d55f0430739237d5e7",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "technique": "T-9006",
+      "field": "safMcpMapping",
+      "id": "SAF-T1207",
+      "relationship": "relatedMatch",
+      "noteSha256": "51d92a800644a36fafd3d8275c9ed8eab5310912cfa9953f7c7d9c987ddf3bd8",
+      "reviewed": "2026-12-26"
     }
   ],
   "withdrawn": [

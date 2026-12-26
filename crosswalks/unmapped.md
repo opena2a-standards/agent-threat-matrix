@@ -2,7 +2,8 @@
 
 This list is derived from `matrix.json`: it is exactly the techniques whose `attackMapping`
 and `atlasMapping` are both empty, read against MITRE ATT&CK Enterprise 20.0 and MITRE ATLAS
-release 2026.09 (the releases named in `attack-release.json` and `atlas-release.json`).
+release 2026.09 (the releases named in `attack-release.json` and `atlas-release.json`). It says
+nothing of SAF-MCP, whose residue is on its own page, [`saf-mcp-residue.md`](saf-mcp-residue.md).
 
 A technique is listed here when no technique or sub-technique of either release relates to it
 at all, an associative relation included; a technique whose nearest external technique is only
@@ -22,5 +23,5 @@ victim's multi-agent system, so T-9004 remains unmapped.
 
 Membership is checked by a test that the Claims workflow runs with the rest of the tests. Run
 it alone with `python3 -m pytest -q tests/test_crosswalks.py`: it asserts that the ids in the first column of
-the table above equal the techniques in `matrix.json` carrying no mapping, so removing a row,
-or adding one for a technique that carries a mapping, fails it.
+the table above equal the techniques in `matrix.json` carrying neither mapping, so removing a row,
+or adding one for a technique that carries either, fails it.

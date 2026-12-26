@@ -10,6 +10,9 @@ name, or from --attack-release and --atlas-release when the name carries none; t
 from --read, or the day of the run. A release neither gives, an option that differs from the
 name or is not dotted numbers, a read date that is not YYYY-MM-DD, and an --out that names no
 directory each exit 2 and write nothing.
+
+SAF-MCP publishes no release, so --saf-mcp takes a git clone and records the commit it has
+checked out. The last tests build a small repository and read it.
 """
 
 import datetime
@@ -126,3 +129,68 @@ def test_an_out_that_names_no_directory_exits_2_and_writes_nothing(tmp_path):
     assert proc.returncode == 2, proc.stdout + proc.stderr
     assert f"--out {missing} names no directory" in proc.stderr, proc.stderr
     assert written == {} and not missing.exists()
+
+
+REGISTRY = {"techniques": [
+    {"technique_id": "SAF-T1002", "name": "Second", "lifecycle_status": "active", "summary": "Not copied."},
+    {"technique_id": "SAF-T1001", "name": "First", "lifecycle_status": "active"},
+    {"technique_id": "SAF-T1003", "name": "Retired", "lifecycle_status": "deprecated"}]}
+
+
+def git(repo: Path, *args) -> str:
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=crosswalk-test",
+                           "-c", "user.email=crosswalk-test@example.invalid",
+                           "-c", "commit.gpgsign=false", *args],
+                          capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+
+
+def saf_mcp_clone(tmp_path: Path) -> Path:
+    clone = tmp_path / "saf-mcp"
+    (clone / "research").mkdir(parents=True)
+    git(tmp_path, "init", "-q", str(clone))
+    (clone / "research" / "framework-model.yml").write_text(json.dumps(REGISTRY), encoding="utf-8")
+    git(clone, "add", ".")
+    git(clone, "commit", "-q", "-m", "registry")
+    return clone
+
+
+def run(tmp_path: Path, *args):
+    out = tmp_path / "out"
+    out.mkdir()
+    proc = subprocess.run([sys.executable, str(SCRIPT), *args, "--out", str(out)],
+                          capture_output=True, text=True, timeout=120)
+    return proc, {p.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(out.iterdir())}
+
+
+@needs_yaml
+def test_a_saf_mcp_clone_is_read_at_its_commit_and_not_its_working_copy(tmp_path):
+    clone = saf_mcp_clone(tmp_path)
+    (clone / "research" / "framework-model.yml").write_text("techniques: []", encoding="utf-8")
+    proc, written = run(tmp_path, "--saf-mcp", str(clone), "--read", "2027-01-15")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert written == {"saf-mcp-release.json": {
+        "framework": "SAF-MCP", "release": git(clone, "rev-parse", "HEAD")[:12],
+        "source": "https://github.com/secure-agentic-framework/saf-mcp", "read": "2027-01-15",
+        "techniques": {"SAF-T1001": "First", "SAF-T1002": "Second"}}}
+    assert list(written["saf-mcp-release.json"]) == list(json.loads(COMMITTED.read_text(encoding="utf-8")))
+
+
+@needs_yaml
+def test_a_directory_that_is_no_saf_mcp_clone_exits_2_and_writes_nothing(tmp_path):
+    proc, written = run(tmp_path, "--saf-mcp", str(tmp_path / "missing"))
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "git rev-parse failed" in proc.stderr, proc.stderr
+    assert written == {}
+
+
+@pytest.mark.parametrize("args, message", [
+    ((), "give the ATT&CK bundle and the ATLAS file, --saf-mcp, or all three"),
+    (("enterprise-attack-21.0.json",), "the ATT&CK bundle is given without the ATLAS file"),
+    (("--saf-mcp", "clone", "--atlas-release", "2026.12"),
+     "--attack-release and --atlas-release need the ATT&CK bundle and the ATLAS file"),
+], ids=["nothing", "attack-alone", "release-without-its-file"])
+def test_inputs_that_do_not_go_together_exit_2_and_write_nothing(tmp_path, args, message):
+    proc, written = run(tmp_path, *args)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert message in proc.stderr, proc.stderr
+    assert written == {}

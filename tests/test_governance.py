@@ -289,8 +289,10 @@ def test_the_crosswalk_files_are_classified_with_the_check_that_guards_them():
     normative, _, rest = section.partition("Derived content")
     derived, _, editorial = rest.partition("Everything else is editorial")
     assert "attackMapping" in normative and "atlasMapping" in normative
+    assert "safMcpMapping" in normative
     assert {"crosswalks/unmapped.md", "crosswalks/attack-release.json",
-            "crosswalks/atlas-release.json", "tests/test_crosswalks.py"} <= _paths_in(derived)
+            "crosswalks/atlas-release.json", "crosswalks/saf-mcp-release.json",
+            "crosswalks/saf-mcp-residue.md", "tests/test_crosswalks.py"} <= _paths_in(derived)
     assert {"crosswalks/README.md", "crosswalks/unmapped.md"} <= _paths_in(editorial)
     crosswalks = ROOT / "crosswalks"
     shipped = {p.relative_to(ROOT).as_posix() for p in [*crosswalks.glob("*.md"), *crosswalks.glob("*.json")]}

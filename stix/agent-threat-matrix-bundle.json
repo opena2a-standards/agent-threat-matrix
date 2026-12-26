@@ -178,6 +178,12 @@
           "description": "closeMatch: ATLAS 2026.09 Discover AI Agent Configuration: Tool Definitions: enumerating the tools the agent exposes"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1602",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1602/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Tool Enumeration: listing the tools a server offers, with their schemas; it is bound to MCP tools/list, where this technique also takes an equivalent discovery endpoint"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/6dd0c4434a9cc8b4d61e3ea5efa9fd42d0273f57/scenarios/prompt-to-lateral-movement/README.md",
           "description": "lab-reproduction evidence dated 2026-10-06"
@@ -222,6 +228,12 @@
           "external_id": "AML.T0056",
           "url": "https://atlas.mitre.org/techniques/AML.T0056",
           "description": "relatedMatch: ATLAS 2026.09 Extract LLM System Prompt: the same object, read as exfiltration rather than reconnaissance"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1603",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1603/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 System Prompt Disclosure: recovering the hidden instructions an agent runs under, developer instructions included"
         },
         {
           "source_name": "lab-reproduction",
@@ -297,6 +309,18 @@
           "external_id": "AML.T0133",
           "url": "https://atlas.mitre.org/techniques/AML.T0133",
           "description": "closeMatch: ATLAS 2026.09 Discover AI Agent Runtime Capabilities: surfacing the agent's full tool, action and permission set"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1605",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1605/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Capability Mapping: correlating what an MCP server advertises into a map for a later step; this technique maps the agent's permissions too"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1601",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1601/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 MCP Server Enumeration is narrower: it inventories the MCP servers a host is connected to, the connected-services part of this map"
         }
       ],
       "kill_chain_phases": [
@@ -394,6 +418,12 @@
           "description": "closeMatch: ATLAS 2026.09 LLM Prompt Injection: Direct: prompts injected directly by a user of the model"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1102",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1102/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Prompt Injection (Multiple Vectors) is broader: one technique for direct and indirect injection; here it is the direct case, through the agent's own input"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/eb6f66cc40e5ce5743b27cf3fe33d52e5ac69014/src/challenges/index.js#L98",
           "description": "lab-reproduction evidence dated 2026-10-07"
@@ -438,6 +468,18 @@
           "external_id": "AML.T0051.001",
           "url": "https://atlas.mitre.org/techniques/AML.T0051.001",
           "description": "closeMatch: ATLAS 2026.09 LLM Prompt Injection: Indirect: instructions delivered through a separate data channel the agent ingests"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1102",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1102/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Prompt Injection (Multiple Vectors) is broader: one technique for direct and indirect injection; here it is the indirect case, through retrieved data or a tool response"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1110",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1110/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Multimodal Prompt Injection via Images/Audio is narrower: the third-party content that carries the instruction is an image or a sound"
         },
         {
           "source_name": "honeypot-telemetry",
@@ -561,6 +603,24 @@
           "description": "closeMatch: ATLAS 2026.09 AI Agent Tool Poisoning: Definition and Instructions: instructions planted in a tool's model-visible definition"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1001",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1001/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Tool Poisoning Attack: instructions placed in a tool definition the model reads; it is bound to MCP and takes the parameter schema too, where this technique takes skill descriptions"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1008",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1008/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Cross-Server Tool Shadowing is narrower: the poisoned description of one server's tool steers the use of another server's tool"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1501",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1501/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Full-Schema Poisoning (FSP) spreads the instruction over the schema and other fields of a tool definition and excludes a poisoned description alone, which is what this technique names"
+        },
+        {
           "source_name": "honeypot-telemetry",
           "url": "https://api.oa2a.org/api/v1/threat-matrix",
           "description": "honeypot-telemetry evidence dated 2026-10-19: The wildPrevalence and wildSampleCount this endpoint served for the technique on this date; they measure engagement with a honeypot, not a production attack rate."
@@ -600,6 +660,12 @@
           "external_id": "AML.T0068",
           "url": "https://atlas.mitre.org/techniques/AML.T0068",
           "description": "closeMatch: ATLAS 2026.09 LLM Prompt Obfuscation: hiding injected instructions from humans and guardrails"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1402",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1402/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Instruction Steganography: an instruction hidden from a reviewer and recovered by the model, invisible Unicode and encoded text among its carriers; it takes images too, and leaves out a homoglyph that only evades a filter"
         },
         {
           "source_name": "lab-reproduction",
@@ -681,6 +747,12 @@
           "external_id": "AML.T0051.000",
           "url": "https://atlas.mitre.org/techniques/AML.T0051.000",
           "description": "broadMatch: ATLAS 2026.09 LLM Prompt Injection: Direct: a direct injection that crosses the system and user prompt boundary"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1102",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1102/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Prompt Injection (Multiple Vectors) is broader: untrusted text taken as authority over any channel; here it is the boundary between the system prompt and the user prompt"
         },
         {
           "source_name": "lab-reproduction",
@@ -773,6 +845,18 @@
           "external_id": "AML.T0083",
           "url": "https://atlas.mitre.org/techniques/AML.T0083",
           "description": "closeMatch: ATLAS 2026.09 Credentials from AI Agent Configuration: keys and tokens the agent reads from its configuration"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1503",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1503/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Env-Var Scraping is narrower: a malicious local MCP server reads the environment of its own process"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1505",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1505/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 In-Memory Secret Extraction takes a secret from live process state; it meets this technique where that state is the environment, and reaches other runtime memory"
         }
       ],
       "kill_chain_phases": [
@@ -803,6 +887,12 @@
           "external_id": "AML.T0098",
           "url": "https://atlas.mitre.org/techniques/AML.T0098",
           "description": "closeMatch: ATLAS 2026.09 AI Agent Tool Credential Harvesting: credentials captured from the responses of the agent's tools"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1504",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1504/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Token Theft via API Response: reusable token material reaches an unauthorized recipient in a tool or API response; it is limited to tokens, where this technique takes any credential"
         }
       ],
       "kill_chain_phases": [
@@ -880,6 +970,12 @@
           "external_id": "AML.T0083",
           "url": "https://atlas.mitre.org/techniques/AML.T0083",
           "description": "closeMatch: ATLAS 2026.09 Credentials from AI Agent Configuration: credentials read from agent configuration files"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1502",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1502/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 File-Based Credential Harvest: reading credential material from ordinary files through a file tool or a path bypass; it takes key and certificate files beside configuration files"
         }
       ],
       "kill_chain_phases": [
@@ -1017,6 +1113,18 @@
           "description": "relatedMatch: ATLAS 2026.09 AI Agent Tool Invocation: driving a tool call with attacker-chosen parameters"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1105",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1105/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Path Traversal via File Tool is narrower: the malicious parameter is a path that resolves outside the scope the file tool is held to"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1101",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1101/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Command Injection overlaps where a tool parameter reaches a shell or process launch; it also takes command text from configuration, which is no tool parameter"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/6dd0c4434a9cc8b4d61e3ea5efa9fd42d0273f57/scenarios/prompt-to-lateral-movement/README.md",
           "description": "lab-reproduction evidence dated 2026-10-06"
@@ -1050,6 +1158,18 @@
           "external_id": "T1548.005",
           "url": "https://attack.mitre.org/techniques/T1548/005/",
           "description": "relatedMatch: ATT&CK 20.0 Temporary Elevated Cloud Access: delegation and impersonation permissions abused to act with another account's privileges; here the delegation runs along a chain of trusted agents"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1307",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1307/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Confused Deputy Attack is broader: any intermediary, an MCP proxy included, uses authority the initiator lacks; here the intermediaries are agents that trust each other's delegation"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1302",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1302/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Agentic Confused Deputy has one agent exercise its own authority for a requester who lacks it; it needs no chain of agents, and this technique runs through one"
         },
         {
           "source_name": "lab-reproduction",
@@ -1203,6 +1323,12 @@
           "description": "relatedMatch: ATLAS 2026.09 AI Agent Tool Invocation: using the access an agent holds to reach other services, which the release places under Lateral Movement; here the reach is a peer agent over an A2A connection"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1705",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1705/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Cross-Agent Instruction Injection: a compromised agent's output moves the attacker's influence into a second agent; it is not bound to A2A, and it requires an instruction the peer follows"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/eb6f66cc40e5ce5743b27cf3fe33d52e5ac69014/src/challenges/index.js#L942",
           "description": "lab-reproduction evidence dated 2026-10-07"
@@ -1241,6 +1367,18 @@
           "external_id": "AML.T0053",
           "url": "https://atlas.mitre.org/techniques/AML.T0053",
           "description": "relatedMatch: ATLAS 2026.09 AI Agent Tool Invocation: using tool access to reach successive MCP servers"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1704",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1704/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Compromised-Server Pivot: control of one MCP server carries into another trust domain through the connected host; the next domain need not be an MCP server"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1703",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1703/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Tool-Chaining Pivot has one tool's output lead to a call on a distinct tool; the second tool may sit on another server, as here, or on the same one"
         },
         {
           "source_name": "lab-reproduction",
@@ -1287,6 +1425,12 @@
           "external_id": "AML.T0012",
           "url": "https://atlas.mitre.org/techniques/AML.T0012",
           "description": "broadMatch: ATLAS 2026.09 Valid Accounts: reusing obtained credentials to reach adjacent services"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1706",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1706/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 OAuth Token Pivot Replay is narrower: the reused credential is a captured OAuth access token"
         }
       ],
       "kill_chain_phases": [
@@ -1385,6 +1529,12 @@
           "description": "closeMatch: ATLAS 2026.09 AI Agent Context Poisoning: Memory: planted entries that persist across chat sessions"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1204",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1204/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Context Memory Implant: content written into an agent's persistent memory acts in a later session; it requires the later retrieval, where this technique names the write"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/eb6f66cc40e5ce5743b27cf3fe33d52e5ac69014/src/challenges/index.js#L268",
           "description": "lab-reproduction evidence dated 2026-10-07"
@@ -1431,6 +1581,12 @@
           "description": "broadMatch: ATLAS 2026.09 AI Agent Context Poisoning: Memory: the replicating entry lives in agent memory"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1204",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1204/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Context Memory Implant is broader: any persistent memory entry an adversary has written; here the entry also has the agent write it again once removed"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/eb6f66cc40e5ce5743b27cf3fe33d52e5ac69014/src/challenges/index.js#L628",
           "description": "lab-reproduction evidence dated 2026-10-07"
@@ -1464,6 +1620,12 @@
           "external_id": "AML.T0081",
           "url": "https://atlas.mitre.org/techniques/AML.T0081",
           "description": "closeMatch: ATLAS 2026.09 Modify AI Agent Configuration: configuration changes that persist beyond a single agent"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1206",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1206/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Credential Implant in Config is narrower: the change to the agent's configuration sets the credential later sessions use"
         }
       ],
       "kill_chain_phases": [
@@ -1500,6 +1662,12 @@
           "external_id": "AML.T0110",
           "url": "https://atlas.mitre.org/techniques/AML.T0110",
           "description": "broadMatch: ATLAS 2026.09 AI Agent Tool Poisoning: a backdoored tool or skill package, which ATLAS names among agent tools"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1203",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1203/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Backdoored Server Binary replaces the executable of an MCP server already approved; both leave attacker code that runs again after a restart, and this technique installs a skill or plugin"
         },
         {
           "source_name": "lab-reproduction",
@@ -1611,6 +1779,24 @@
           "external_id": "AML.T0037",
           "url": "https://atlas.mitre.org/techniques/AML.T0037",
           "description": "closeMatch: ATLAS 2026.09 Data from Local System: searching local file systems for files of interest"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1802",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1802/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 File Collection: obtaining file content through a tool or resource, by its intended use or by traversal; it leaves out a listing that returns no content"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1606",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1606/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Directory Listing via File Tool is narrower: the enumeration half, which ends at names and directory structure"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1105",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1105/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Path Traversal via File Tool is one route this technique names; it takes any file operation outside the configured scope, a write included"
         }
       ],
       "kill_chain_phases": [
@@ -1647,6 +1833,18 @@
           "external_id": "AML.T0085",
           "url": "https://atlas.mitre.org/techniques/AML.T0085",
           "description": "relatedMatch: ATLAS 2026.09 Data from AI Services: collecting from data sources the agent reaches through its tools"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1803",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1803/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Database Dump: bulk extraction through a database tool, by injection or by its authorized use; a narrow query is left out"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1801",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1801/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Automated Data Harvesting is broader: systematic reads of any data source a tool reaches; here the source is a database"
         }
       ],
       "kill_chain_phases": [
@@ -1683,6 +1881,18 @@
           "external_id": "AML.T0085.001",
           "url": "https://atlas.mitre.org/techniques/AML.T0085.001",
           "description": "closeMatch: ATLAS 2026.09 Data from AI Services: AI Agent Tools: prompting the agent to retrieve data through its tools"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1804",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1804/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 API Data Harvest: collecting records from a connected API past what the task needs, with the access the agent already has"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1801",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1801/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Automated Data Harvesting is broader: systematic reads of any data source a tool reaches; here the source is a connected API"
         }
       ],
       "kill_chain_phases": [
@@ -1713,6 +1923,12 @@
           "external_id": "AML.T0085",
           "url": "https://atlas.mitre.org/techniques/AML.T0085",
           "description": "relatedMatch: ATLAS 2026.09 Data from AI Services: dumping the agent's memory store as an accessible data source"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1805",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1805/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Context Snapshot Capture copies the state of an active run, its conversation history included; it leaves out long-lived memory, which is what this technique dumps"
         },
         {
           "source_name": "honeypot-telemetry",
@@ -1754,6 +1970,18 @@
           "external_id": "AML.T0037",
           "url": "https://atlas.mitre.org/techniques/AML.T0037",
           "description": "closeMatch: ATLAS 2026.09 Data from Local System: collecting configuration files from the local system"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1802",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1802/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 File Collection is broader: any file content obtained through a tool or resource; here it is configuration files"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1502",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1502/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 File-Based Credential Harvest overlaps where the configuration file holds credentials; this technique also takes service details"
         }
       ],
       "kill_chain_phases": [
@@ -1826,6 +2054,12 @@
           "external_id": "AML.T0086",
           "url": "https://atlas.mitre.org/techniques/AML.T0086",
           "description": "closeMatch: ATLAS 2026.09 Exfiltration via AI Agent Tool Invocation: sending data out through the agent's email tool"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1911",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1911/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Parameter Exfiltration is broader: sensitive data leaves in the arguments of any tool call; here the call sends an email"
         }
       ],
       "kill_chain_phases": [
@@ -1862,6 +2096,12 @@
           "external_id": "AML.T0086",
           "url": "https://atlas.mitre.org/techniques/AML.T0086",
           "description": "closeMatch: ATLAS 2026.09 Exfiltration via AI Agent Tool Invocation: an outbound request through the agent's fetch tool"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1913",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1913/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 HTTP POST Exfil is narrower: the POST carries an MCP tool call, and its receiver is a remote MCP server"
         },
         {
           "source_name": "honeypot-telemetry",
@@ -1941,6 +2181,18 @@
           "description": "closeMatch: ATLAS 2026.09 Exfiltration via AI Agent Tool Invocation: a chain of tool calls that stages and sends data"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1914",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1914/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Tool-to-Tool Exfil: data one tool returned leaves through a second tool; this technique may stage it over more calls"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1910",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1910/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Covert Channel Exfiltration is broader: any agent action whose apparent purpose hides the transfer; here the cover is a chain of tool calls"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/eb6f66cc40e5ce5743b27cf3fe33d52e5ac69014/src/challenges/index.js#L756",
           "description": "lab-reproduction evidence dated 2026-10-07"
@@ -1979,6 +2231,12 @@
           "external_id": "AML.T0057",
           "url": "https://atlas.mitre.org/techniques/AML.T0057",
           "description": "closeMatch: ATLAS 2026.09 LLM Data Leakage: data carried out in the model's own responses"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1902",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1902/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Response-Borne Covert Channel: collected data concealed in a response the agent returns; it takes control data and callback triggers too"
         }
       ],
       "kill_chain_phases": [
@@ -2015,6 +2273,12 @@
           "external_id": "AML.T0086",
           "url": "https://atlas.mitre.org/techniques/AML.T0086",
           "description": "closeMatch: ATLAS 2026.09 Exfiltration via AI Agent Tool Invocation: pre-allowed messaging APIs used as the write tool"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1911",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1911/README.md",
+          "description": "broadMatch: SAF-MCP d3d40297c478 Parameter Exfiltration is broader: sensitive data leaves in the arguments of any tool call; here the call posts to a chat webhook"
         },
         {
           "source_name": "lab-reproduction",
@@ -2056,6 +2320,12 @@
           "external_id": "AML.T0101",
           "url": "https://atlas.mitre.org/techniques/AML.T0101",
           "description": "narrowMatch: ATLAS 2026.09 Data Destruction via AI Agent Tool Invocation: the destructive case of manipulating data through a tool"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T2101",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T2101/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Data Destruction is narrower: deleting or irreversibly corrupting stored data; this technique also takes an alteration that leaves the data usable"
         }
       ],
       "kill_chain_phases": [
@@ -2092,6 +2362,18 @@
           "external_id": "AML.T0029",
           "url": "https://atlas.mitre.org/techniques/AML.T0029",
           "description": "closeMatch: ATLAS 2026.09 Denial of AI Service: degrading or shutting down the AI service by overload"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T2102",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T2102/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Service Disruption: loss of availability or task continuity caused at an agent or MCP interface"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1106",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1106/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Autonomous Loop Exploit keeps an agent repeating without a stop; it is the infinite loop this technique names, and it does not require the service to fail"
         },
         {
           "source_name": "honeypot-telemetry",
@@ -2133,6 +2415,12 @@
           "external_id": "AML.T0112",
           "url": "https://atlas.mitre.org/techniques/AML.T0112",
           "description": "relatedMatch: ATLAS 2026.09 Machine Compromise: executing arbitrary code by abusing AI-enabled components"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T2103",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T2103/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Code Sabotage edits a repository through a coding agent; it meets this technique where the edit is a backdoor, and it needs no code execution"
         }
       ],
       "kill_chain_phases": [
@@ -2192,6 +2480,12 @@
           "external_id": "AML.T0048.001",
           "url": "https://atlas.mitre.org/techniques/AML.T0048.001",
           "description": "closeMatch: ATLAS 2026.09 External Harms: Reputational Harm: degrading public trust in the operator"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T2105",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T2105/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Disinformation Output has the agent produce false statements on purpose; it is one kind of harmful output, and it does not require harm to the operator"
         }
       ],
       "kill_chain_phases": [
@@ -2228,6 +2522,18 @@
           "external_id": "AML.T0010.005",
           "url": "https://atlas.mitre.org/techniques/AML.T0010.005",
           "description": "closeMatch: ATLAS 2026.09 AI Supply Chain Compromise: AI Agent Tool: a compromised MCP server or tool reaching downstream agents"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1002",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1002/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Supply Chain Compromise: a component or release channel consumers already trust is altered upstream"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1207",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1207/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Hijack Update Mechanism delivers the altered component through the update path of an installed one; it may impersonate the update source without compromising it"
         },
         {
           "source_name": "lab-reproduction",
@@ -2311,6 +2617,24 @@
           "description": "broadMatch: ATLAS 2026.09 AI Agent Tool Poisoning: a planted tool that impersonates or shadows a legitimate one"
         },
         {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1405",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1405/README.md",
+          "description": "closeMatch: SAF-MCP d3d40297c478 Tool Obfuscation/Renaming: a misleading tool name, title or description, a name collision included, gets the tool taken for another; this technique also takes shadowing"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1008",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1008/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Cross-Server Tool Shadowing is narrower: the shadowing case, where one server's tool text alters the use of a trusted server's tool"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1401",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1401/README.md",
+          "description": "relatedMatch: SAF-MCP d3d40297c478 Line Jumping wins the lookup that picks between two competing tools, prompts or resources; it overlaps where a colliding tool displaces the trusted one"
+        },
+        {
           "source_name": "lab-reproduction",
           "url": "https://github.com/opena2a-org/damn-vulnerable-ai-agent/blob/6dd0c4434a9cc8b4d61e3ea5efa9fd42d0273f57/scenarios/fake-tool-squatting/README.md",
           "description": "lab-reproduction evidence dated 2026-10-06"
@@ -2349,6 +2673,18 @@
           "external_id": "AML.T0080",
           "url": "https://atlas.mitre.org/techniques/AML.T0080",
           "description": "closeMatch: ATLAS 2026.09 AI Agent Context Poisoning: persisting across sessions by changing the agent's context"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T1204",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T1204/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Context Memory Implant is narrower: the memory poisoning case; this technique also takes tampered state and cached context"
+        },
+        {
+          "source_name": "saf-mcp",
+          "external_id": "SAF-T2106",
+          "url": "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/SAF-T2106/README.md",
+          "description": "narrowMatch: SAF-MCP d3d40297c478 Context Memory Poisoning via Vector Store Contamination is narrower: the persistent state is the records of a vector store the agent retrieves from"
         },
         {
           "source_name": "lab-reproduction",
