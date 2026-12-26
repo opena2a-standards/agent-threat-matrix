@@ -1,7 +1,7 @@
 # Technique-level crosswalks
 
-Each technique in [`matrix.json`](../matrix.json) carries two optional cross-reference arrays,
-`attackMapping` and `atlasMapping`. Each entry names an external technique id, the SKOS
+Each technique in [`matrix.json`](../matrix.json) carries three optional cross-reference arrays,
+`attackMapping`, `atlasMapping` and `safMcpMapping`. Each entry names an external technique id, the SKOS
 relation between the matrix technique and it (`exactMatch`, `closeMatch`, `broadMatch`,
 `narrowMatch` or `relatedMatch`), and a note that names the release the id was read against.
 This directory holds the resolvable snapshot of those releases, the residue the crosswalk
@@ -14,30 +14,63 @@ repository, not a REST walk:
   [mitre-attack/attack-stix-data](https://github.com/mitre-attack/attack-stix-data).
 - `atlas-release.json`: the techniques of MITRE ATLAS release 2026.09, from
   [mitre-atlas/atlas-data](https://github.com/mitre-atlas/atlas-data).
+- `saf-mcp-release.json`: the active techniques of SAF-MCP, the Secure Agentic Framework for
+  Model Context Protocol, formerly named SAFE-MCP, from
+  [secure-agentic-framework/saf-mcp](https://github.com/secure-agentic-framework/saf-mcp). The
+  project had published no release on the read date, so the release is a commit,
+  `d3d40297c478d2680d315399b6aaf317e5aa15b8`, written as its first 12 characters. The names
+  and ids are read from `research/framework-model.yml`; the 8 techniques marked deprecated
+  there are left out.
+
+SAF-MCP licenses its technique documentation under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), copyright Secure Agentic Framework a
+Series of LF Projects, LLC. `saf-mcp-release.json` reproduces technique ids and names from it,
+unchanged, and none of its descriptions; the notes and reasons here are this repository's words.
 
 Each file records the framework, the release, the source repository and the read date, and an
 `id -> name` map of that release's techniques. `scripts/build_crosswalk_index.py` distils them
 from a local clone; it is a provenance tool, not a CI step, because the external repositories
 are not vendored here.
 
-[`unmapped.md`](unmapped.md) lists the techniques with no counterpart in either release. It is
-derived from `matrix.json` and checked against it.
+[`unmapped.md`](unmapped.md) lists the techniques with no counterpart in the ATT&CK or ATLAS
+release. It is derived from `matrix.json` and checked against it. It keeps that meaning now that
+there is a third catalog: SAF-MCP is centered on one protocol, so a technique it does not name is
+a different finding from one that neither general catalog names.
+
+[`saf-mcp-residue.md`](saf-mcp-residue.md) lists what the SAF-MCP crosswalk leaves on both sides:
+the matrix techniques with no SAF-MCP counterpart, and the SAF-MCP techniques no matrix technique
+maps to, each of those with a word on whether the matrix may be missing it. The page is rendered
+from [`saf-mcp-residue.json`](saf-mcp-residue.json), which holds the reasons and is written by
+hand. `python3 scripts/check_cross_references.py` fails when that record lists an id that is
+mapped, leaves out one that is not, or gives no reason, and when the page differs from its
+rendering; `python3 scripts/check_cross_references.py --fix-residue` writes the page.
 
 [`review.json`](review.json) is the entry-review record: a row for each admitted entry with its
-relation and the sha256 of its note, the entries withdrawn on review, and the techniques left
-unmapped, against the releases it names. It is written from the review of each entry against
+relation and the sha256 of its note, the entries withdrawn on review, and the techniques with
+no ATT&CK or ATLAS entry, against the releases it names. It is written from the review of each entry against
 the named release, never generated from `matrix.json`. `python3 scripts/check_cross_references.py`,
 which CI runs, fails when an entry has no row or differs from its row in relation or note, when
 a row matches no entry, when a withdrawn entry is present, and when the unmapped list or the
 releases differ, so an entry no review admitted does not pass it.
 
-`tests/test_crosswalks.py` resolves every `attackMapping` and `atlasMapping` id against the
+`tests/test_crosswalks.py` resolves every id of the three arrays against the
 snapshot for its framework, so a mapping that names an id absent from the named release fails;
-asserts the unmapped list equals the techniques carrying no mapping; and asserts the notes name
+asserts the unmapped list equals the techniques carrying neither an `attackMapping` nor an
+`atlasMapping`; and asserts the notes name
 the release each snapshot records. The Claims workflow runs it with the rest of the tests; run
 it alone with `python3 -m pytest -q tests/test_crosswalks.py`. The relation on the cross-reference pages
 under `cross-references/` is separate: those pages are a tactic-grain analyst reading, while
 these arrays are the technique-grain crosswalk in the data.
+
+## Adding a framework
+
+Both checks find the frameworks by the snapshots in this directory, so another one needs data
+and no change to them. `<key>-release.json` puts the array `<key>Mapping` under them, the key
+in camel case: `saf-mcp-release.json` gives `safMcpMapping`. Its notes open with the snapshot's
+`framework` and `release`. Beside the snapshot it needs the array and its `<array>Entry`
+definition in the schema, a release and rows in `review.json`, and a `<key>-residue.json`. The
+STIX bundle carries an array only once `scripts/generate_stix.py` has a line that gives its
+links.
 
 ## Refreshing against a newer release
 
@@ -50,16 +83,20 @@ it. A refresh changes these files, in one change:
 1. `crosswalks/attack-release.json` and `crosswalks/atlas-release.json`: clone the two data
    repositories and run the script on the new release files, as its docstring shows. The ATLAS
    release file is `dist/v6/ATLAS-<release>.yaml`; `dist/ATLAS.yaml` is frozen at 5.6.0 and is
-   not the current release.
-2. `matrix.json`: the note of every `attackMapping` and `atlasMapping` entry names the new
-   release, and every mapping, and every technique on the unmapped list, is read again against
+   not the current release. For `crosswalks/saf-mcp-release.json`, clone its repository and pass
+   the clone as `--saf-mcp`, alone or beside the other two; the release is the commit the clone
+   has checked out.
+2. `matrix.json`: the note of every entry read against the release names the new one, and every
+   mapping, and every technique on the unmapped list or the residue page, is read again against
    it. `updated` moves too: `scripts/validate_matrix.py` requires it to be no earlier than the
    day it runs whenever `matrix.json` differs from the committed copy. Every entry and the
    unmapped list are reviewed again, and `crosswalks/review.json` is rewritten from that
-   review, never from `matrix.json`.
+   review, never from `matrix.json`. For SAF-MCP, `crosswalks/saf-mcp-residue.json` is
+   reviewed with them.
 3. `stix/agent-threat-matrix-bundle.json`, which carries the notes and takes its `modified`
    dates from `updated`: regenerate it with `python3 scripts/generate_stix.py`.
-4. `crosswalks/README.md` and `crosswalks/unmapped.md`, which name both releases. The table in
+4. `crosswalks/README.md`, which names the three catalogs' releases, and
+   `crosswalks/unmapped.md`, which names the ATT&CK and ATLAS ones. The table in
    `unmapped.md` also changes when a technique gains its first mapping or loses its last.
 5. `CHANGELOG.md`: an entry under "Unreleased", as `GOVERNANCE.md` requires of a normative
    change.
@@ -72,10 +109,12 @@ the pin changes when that release adds, renames or retires a tactic;
 
 `python3 -m pytest -q tests/test_crosswalks.py` fails while a note names a release other than
 the one its snapshot records, while a mapping id is absent from its snapshot, and while the
-unmapped list differs from the techniques carrying no mapping. `python3 scripts/validate_matrix.py`
+unmapped list differs from the techniques carrying neither an ATT&CK nor an ATLAS mapping.
+`python3 scripts/validate_matrix.py`
 fails while the STIX bundle differs from what `scripts/generate_stix.py` renders.
 `python3 scripts/check_cross_references.py` fails while an entry, the unmapped list or the
-releases differ from `crosswalks/review.json`.
+releases differ from `crosswalks/review.json`, and while the SAF-MCP residue differs from
+`crosswalks/saf-mcp-residue.json`.
 
 ## Checks, controls, signatures and scenarios per technique
 

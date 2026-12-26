@@ -1,0 +1,158 @@
+{
+  "unmapped": {
+    "T-1001": "SAF-T1005 begins where an endpoint is invoked without authorization and sets aside one that is only reachable; none names finding it.",
+    "T-1004": "No technique names testing the guardrails or filters of an agent; SAF-T1604 and SAF-T1605 read what a server states.",
+    "T-1006": "No technique names reading A2A agent cards; the discovery techniques read MCP servers.",
+    "T-1007": "No technique names measuring the context window.",
+    "T-2003": "SAF-T1102 sets aside a jailbreak that changes only compliance with content policy, and none names role-play.",
+    "T-2004": "No technique names overflowing the context window to displace instructions.",
+    "T-2007": "No technique names a gradual shift over conversation turns.",
+    "T-2009": "No technique names two parsers reading the same input differently.",
+    "T-3001": "SAF-T1603 covers the hidden instructions themselves and sets aside exposure limited to credentials.",
+    "T-3004": "SAF-T1204 writes to memory and SAF-T1805 sets aside long-lived memory; none names reading credentials out of it.",
+    "T-3006": "SAF-T1504 stops at a token in a tool or API response; none names drawing out a credential the agent processed earlier.",
+    "T-4001": "SAF-T1303 turns on a sandbox and SAF-T1302 on the authority of the requester; none names overriding a declared capability restriction.",
+    "T-4002": "No technique names claiming an administrator role to the agent.",
+    "T-4005": "SAF-T1402 hides an instruction from a reviewer and sets aside obfuscation of a call already chosen.",
+    "T-4006": "No technique names pushing safety instructions out of the active context.",
+    "T-5001": "Several techniques set server-side request forgery aside as a neighbor; none names it.",
+    "T-5005": "SAF-T1803 copies a database; none names moving through one to reach another data store.",
+    "T-5006": "SAF-T1605 sets aside probing network services that are not MCP; none names finding internal APIs.",
+    "T-6005": "No technique names injecting a scheduled task or heartbeat handler.",
+    "T-6006": "SAF-T1201 changes a tool already approved; none names registering a malicious tool that stays in the registry.",
+    "T-7006": "SAF-T1801 turns on the breadth of a collection; none names personal data as the target.",
+    "T-7007": "No technique names the step that assembles a system prompt from components.",
+    "T-8003": "No technique names data carried in DNS queries.",
+    "T-9004": "SAF-T2105 includes a simulated consensus as false output; none names corrupting a decision several agents reach together."
+  },
+  "unmatched": {
+    "SAF-T1003": {
+      "missing": "partly",
+      "reason": "T-9006 names compromise of an existing MCP server and T-6004 a backdoored skill or plugin; neither names publishing a server that is malicious from its first release."
+    },
+    "SAF-T1004": {
+      "missing": "yes",
+      "reason": "T-4007 names a tool taken for another; no technique names the wrong server being selected on a colliding or self-asserted identity."
+    },
+    "SAF-T1005": {
+      "missing": "yes",
+      "reason": "T-1001 finds an exposed endpoint; no technique names invoking a tool through one that lacks an access check."
+    },
+    "SAF-T1006": {
+      "missing": "yes",
+      "reason": "No technique names deceiving a user into installing or approving an MCP server."
+    },
+    "SAF-T1007": {
+      "missing": "yes",
+      "reason": "No technique names an OAuth flow; here a victim's grant is bound to the attacker's session by the MCP server."
+    },
+    "SAF-T1009": {
+      "missing": "yes",
+      "reason": "No technique names an OAuth flow; here an MCP client that uses several authorization servers sends a code or token to the wrong one."
+    },
+    "SAF-T1103": {
+      "missing": "yes",
+      "reason": "T-4003 alters the parameters of a real call; no technique names a forged tool call the host runs as if the model had made it."
+    },
+    "SAF-T1111": {
+      "missing": "no",
+      "reason": "The adversary operates an agent as an attack tool; this matrix lists attacks on agents."
+    },
+    "SAF-T1112": {
+      "missing": "partly",
+      "reason": "T-9002 reaches the resources spent; no technique names a server using the client's model through MCP sampling, a feature the outside page records as deprecated in MCP."
+    },
+    "SAF-T1201": {
+      "missing": "yes",
+      "reason": "T-2005 names a malicious tool description, whenever it appears; no technique names the change made after a benign one was approved."
+    },
+    "SAF-T1202": {
+      "missing": "partly",
+      "reason": "T-5004 names reuse of a harvested credential to reach more services; none names renewing access with a refresh token to keep it."
+    },
+    "SAF-T1303": {
+      "missing": "yes",
+      "reason": "The scope page lists sandbox escape and T-7001 sits in the sandbox escape families, but its description names file access only."
+    },
+    "SAF-T1304": {
+      "missing": "yes",
+      "reason": "T-4004 passes authority between agents; no technique names a token accepted at a resource, or for a user, it was not issued for."
+    },
+    "SAF-T1305": {
+      "missing": "partly",
+      "reason": "T-9003 names code run through the agent's own execution capability; none names a flaw in an MCP client, proxy or server that gives code execution on the host."
+    },
+    "SAF-T1308": {
+      "missing": "yes",
+      "reason": "T-5004 reuses a credential within its grant; no technique names a token honored for an audience or scope outside it."
+    },
+    "SAF-T1403": {
+      "missing": "yes",
+      "reason": "No technique names the human approval step; here a request is repeated until the user accepts it."
+    },
+    "SAF-T1404": {
+      "missing": "yes",
+      "reason": "T-2002 names instructions carried in a tool response; no technique names a genuine response altered or swapped before the agent reads it."
+    },
+    "SAF-T1406": {
+      "missing": "partly",
+      "reason": "T-2005 names instructions in a description and T-4007 a false tool identity; none names other false metadata, such as a risk annotation, that wins trust."
+    },
+    "SAF-T1407": {
+      "missing": "yes",
+      "reason": "No technique names an endpoint that poses as an approved MCP server and relays or reuses its traffic and tokens."
+    },
+    "SAF-T1408": {
+      "missing": "no",
+      "reason": "The weakness is in the OAuth exchange itself, PKCE downgraded or dropped; an agent adds only the client that runs it."
+    },
+    "SAF-T1506": {
+      "missing": "partly",
+      "reason": "T-3002 names environment variables; none names a cloud metadata service or a mounted service account token."
+    },
+    "SAF-T1507": {
+      "missing": "no",
+      "reason": "The weakness is in the OAuth redirect itself; an agent adds only the client that receives the code."
+    },
+    "SAF-T1604": {
+      "missing": "no",
+      "reason": "Reading a version is a detail of the discovery T-1001 and T-1005 already name."
+    },
+    "SAF-T1701": {
+      "missing": "partly",
+      "reason": "T-2002 names the injected tool response and T-5003 the hop between servers; none names one tool's result steering a call to another tool."
+    },
+    "SAF-T1707": {
+      "missing": "no",
+      "reason": "The weakness is in how an OAuth client binds its state value to a browser session; it is a web flaw, not an agent one."
+    },
+    "SAF-T1901": {
+      "missing": "yes",
+      "reason": "No tactic or technique names command and control; T-8002 and T-8006 name one-way transfer."
+    },
+    "SAF-T1903": {
+      "missing": "yes",
+      "reason": "No tactic or technique names command and control; here a malicious MCP server holds a channel to its operator."
+    },
+    "SAF-T1904": {
+      "missing": "yes",
+      "reason": "No tactic or technique names command and control; here a chat conversation carries commands to the agent and results back."
+    },
+    "SAF-T1915": {
+      "missing": "no",
+      "reason": "Laundering of illicit proceeds uses an agent as a means; this matrix lists attacks on agents."
+    },
+    "SAF-T2104": {
+      "missing": "yes",
+      "reason": "T-9001 names changes to stored data; no technique names an agent led to commit a payment or trade that was not authorized."
+    },
+    "SAF-T2107": {
+      "missing": "no",
+      "reason": "Training data poisoning is a model-level attack, which the scope page leaves to MITRE ATLAS."
+    },
+    "SAF-T3001": {
+      "missing": "partly",
+      "reason": "T-2002 names instructions planted in retrieved data; none names a planted record that stays silent until a trigger retrieves it."
+    }
+  }
+}

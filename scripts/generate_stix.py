@@ -91,6 +91,7 @@ TECHNIQUE_URL = "https://threats.opena2a.org/techniques/{id}"
 OASB_URL = "https://oasb.ai"
 ATTACK_URL = "https://attack.mitre.org/techniques/{path}/"
 ATLAS_URL = "https://atlas.mitre.org/techniques/{id}"
+SAF_MCP_URL = "https://github.com/secure-agentic-framework/saf-mcp/blob/main/techniques/{id}/README.md"
 
 IDENTITY_NAME = "AI Agent Threat Matrix"
 IDENTITY_CANONICAL = "identity:agent-threat-matrix"
@@ -123,6 +124,13 @@ def attack_reference(entry: dict) -> dict:
 def atlas_reference(entry: dict) -> dict:
     ext_id = entry["id"]
     ref = {"source_name": "mitre-atlas", "external_id": ext_id, "url": ATLAS_URL.format(id=ext_id)}
+    ref["description"] = mapping_description(entry)
+    return ref
+
+
+def saf_mcp_reference(entry: dict) -> dict:
+    ext_id = entry["id"]
+    ref = {"source_name": "saf-mcp", "external_id": ext_id, "url": SAF_MCP_URL.format(id=ext_id)}
     ref["description"] = mapping_description(entry)
     return ref
 
@@ -204,6 +212,7 @@ def build_bundle(matrix: dict) -> dict:
         refs = [{"source_name": SOURCE_NAME, "external_id": tid, "url": TECHNIQUE_URL.format(id=tid)}]
         refs.extend(attack_reference(e) for e in technique.get("attackMapping", []))
         refs.extend(atlas_reference(e) for e in technique.get("atlasMapping", []))
+        refs.extend(saf_mcp_reference(e) for e in technique.get("safMcpMapping", []))
         refs.extend(evidence_reference(tid, e) for e in technique.get("evidence", []))
         obj.update({
             "name": technique["name"],

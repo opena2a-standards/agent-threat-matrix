@@ -37,7 +37,8 @@ content is:
 
 - `matrix.json`, the matrix itself: every tactic, technique, family and attack path, with
   each technique's canonical attack class, its evidence tier and its technique-level
-  crosswalk to MITRE ATT&CK and MITRE ATLAS, the `attackMapping` and `atlasMapping` arrays;
+  crosswalk to MITRE ATT&CK, MITRE ATLAS and SAF-MCP, the `attackMapping`, `atlasMapping`
+  and `safMcpMapping` arrays;
 - `technique-ids.json`, the technique id list, kept in step with `matrix.json`;
 - `canonical-classes.json`, the canonical attack classes resolved to technique ids;
 - `schema/`, the JSON Schema for `matrix.json`, the JSON Schema for `evidence-sources.json`
@@ -66,25 +67,30 @@ check fails when it differs from a fresh rendering:
   to its HackMyAgent checks, OASB-1 controls, AIIS signatures and DVAA scenarios, rendered
   from `matrix.json`, `technique-ids.json`, the pinned inputs under `vendor/` and
   `mappings/hackmyagent-checks.json` by `scripts/build_technique_crosswalk.py`:
-  `python3 scripts/check_technique_crosswalk.py`.
+  `python3 scripts/check_technique_crosswalk.py`;
+- the SAF-MCP residue page `crosswalks/saf-mcp-residue.md`, rendered from `matrix.json`, the
+  release snapshot and the reasons in `crosswalks/saf-mcp-residue.json`:
+  `python3 scripts/check_cross_references.py`, which also fails when the ids that record lists
+  are not exactly the techniques of either side that no `safMcpMapping` entry joins. The
+  reasons themselves are editorial.
 
-Four files under `crosswalks/` hold derived content that no check renders afresh.
+Five files under `crosswalks/` hold derived content that no check renders afresh.
 `tests/test_crosswalks.py` guards them; the Claims workflow runs it with the rest of the
-tests, and it runs alone with `python3 -m pytest -q tests/test_crosswalks.py`. The fourth, the entry-review record, is
+tests, and it runs alone with `python3 -m pytest -q tests/test_crosswalks.py`. The last, the entry-review record, is
 also checked in CI:
 
 - the technique list of `crosswalks/unmapped.md`, the ids in the first column of its table,
   which is typed by hand: the test fails when it differs from the techniques whose
   `attackMapping` and `atlasMapping` are both empty in `matrix.json`;
-- the release snapshots `crosswalks/attack-release.json` and `crosswalks/atlas-release.json`,
-  derived from the external releases rather than from the normative content:
+- the release snapshots `crosswalks/attack-release.json`, `crosswalks/atlas-release.json` and
+  `crosswalks/saf-mcp-release.json`, derived from the external releases rather than from the normative content:
   `scripts/build_crosswalk_index.py` writes them from a clone of each published data
   repository, which is not vendored here, and they are never edited by hand. The test
-  resolves every `attackMapping` and `atlasMapping` id against them, and fails when the notes
+  resolves every id of the three arrays against them, and fails when the notes
   in `matrix.json` name a release other than the one a snapshot records;
-- the entry-review record `crosswalks/review.json`: a row for each `attackMapping` and
-  `atlasMapping` entry with its relation and the sha256 of its note, the entries withdrawn
-  on review, and the techniques left unmapped. It is written from the review of each entry
+- the entry-review record `crosswalks/review.json`: a row for each entry of the three arrays
+  with its relation and the sha256 of its note, the entries withdrawn
+  on review, and the techniques with no ATT&CK or ATLAS entry. It is written from the review of each entry
   against the named release, never generated from `matrix.json`, and checked by
   `python3 scripts/check_cross_references.py` in CI, which fails when an entry has no row or
   differs from its row, when a row matches no entry, when a withdrawn entry is present, and

@@ -5,12 +5,12 @@ hold the technique-level crosswalk entries in matrix.json to their entry-review 
 matrix.json is canonical for what the Agent Threat Matrix contains. The three files
 under cross-references/ are an analyst reading of two external frameworks against it.
 This checker keeps that reading honest and keeps every count on the published pages
-derived rather than typed. It reads cross-references/ and matrix.json, and for C9 the
-entry-review record crosswalks/review.json and the two release snapshots beside it. Its
-one statement about what an external framework contains is the C8 pin of the ATLAS
+derived rather than typed. It reads cross-references/ and matrix.json, and for C9 and C10 the
+entry-review record crosswalks/review.json, the release snapshots beside it and the residue
+records and pages of the frameworks unmapped.md is not about. Its one statement about what an external framework contains is the C8 pin of the ATLAS
 tactic list, which names the ATLAS release it was read from.
 
-Nine properties:
+Ten properties:
 
 - C1 every ``T-####`` in cross-references/ exists in matrix.json.
 - C2 every family id in cross-references/ exists in matrix.json.attackClasses, whose
@@ -27,12 +27,16 @@ Nine properties:
      table (the rows whose first cell is bold) holds exactly one row per tactic of that
      release, as ``**Name** (AML.TA####)`` under the release's current name and in its
      matrix order, and names no technique id.
-- C9 every ``attackMapping`` and ``atlasMapping`` entry in matrix.json appears once and has
-     exactly one row in crosswalks/review.json, matched by technique, field and id; it
+- C9 every technique-level crosswalk entry in matrix.json appears once and has exactly one
+     row in crosswalks/review.json, matched by technique, field and id; it
      carries the row's relationship and a note whose sha256 is the row's ``noteSha256``;
      every row matches an entry; no entry matches a ``withdrawn`` row; the record's
-     ``unmapped`` list is the techniques carrying no mapping; and its ``releases`` are
-     the ones crosswalks/attack-release.json and crosswalks/atlas-release.json record.
+     ``unmapped`` list is the techniques carrying neither an ``attackMapping`` nor an
+     ``atlasMapping``; and its ``releases`` are the ones the snapshots record. The
+     frameworks are the ones crosswalks/ holds a ``<key>-release.json`` snapshot for, and
+     each one's array is its key in camel case with ``Mapping`` after it (see
+     ``mapping_field``), so ``saf-mcp-release.json`` puts ``safMcpMapping`` under C9. An
+     array named ``...Mapping`` that no snapshot claims fails.
      The record is written from the review of each entry against the named release,
      never generated from matrix.json, so an entry no review admitted fails here. A
      record or snapshot that is missing, does not parse or has the wrong shape (see
@@ -43,12 +47,19 @@ Nine properties:
      text is reported as such where C9 compares the entry with its row, and an entry whose
      id is not valid Unicode text is named by its place in the array and matched against
      no row.
+- C10 every framework but ATT&CK and ATLAS, whose residue is unmapped.md, has a residue record
+     crosswalks/``<key>``-residue.json, written by hand, that gives a reason for exactly the
+     techniques of matrix.json carrying no entry for the framework (``unmapped``) and exactly
+     the techniques of its snapshot no entry names (``unmatched``, each also saying whether
+     the matrix may be missing it: yes, partly or no); and the page
+     crosswalks/``<key>``-residue.md is the rendering of the two lists.
 
-Run with ``--fix`` to rewrite only the generated block from matrix.json and the mapping
+Run with ``--fix-residue`` to write the C10 pages from the residue records; it changes no
+other file, and a record that does not pass C10 has its page left as it is. Run with ``--fix`` to rewrite only the generated block from matrix.json and the mapping
 table. Every other line is left alone; there is no other rewrite, because C3 and C4 are
 editorial placements, not text a script may invent. With the BEGIN or END marker
 missing, or END before BEGIN, ``--fix`` writes nothing and prints "NOT FIXED" ahead of
-the C5 failure. Exit 0 when all nine hold, 1 otherwise, printing one line per violation.
+the C5 failure. Exit 0 when all ten hold, 1 otherwise, printing one line per violation.
 A read of matrix.json that raises an OSError, a ValueError or a RecursionError (see
 ``read_matrix``) is reported in one line on standard error,
 ``FAIL: matrix.json is missing or does not parse: <reason>``, and the run exits 1 without
@@ -70,14 +81,17 @@ INDEX_NAME = "technique-overlap-index.md"
 OWASP_NAME = "owasp-llm-mapping.md"
 ATLAS_NAME = "mitre-atlas-mapping.md"
 
-# C9: the entry-review record, the technique fields it reviews, and the snapshot each of its
-# releases is read against, by the key the record gives it, with the framework's name.
+# C9 and C10: the entry-review record, and the frameworks it reviews entries for. A framework
+# is known by the key in the name of its snapshot, crosswalks/<key>-release.json: a snapshot
+# added there is held to C9 and C10 with no change here. The two of UNMAPPED_KEYS are always
+# expected, and are the ones the record's unmapped list and crosswalks/unmapped.md are about.
 REVIEW_PATH = "crosswalks/review.json"
-MAPPING_FIELDS = ("attackMapping", "atlasMapping")
-RELEASE_SNAPSHOTS = (
-    ("attack", "ATT&CK", "crosswalks/attack-release.json"),
-    ("atlas", "ATLAS", "crosswalks/atlas-release.json"),
-)
+SNAPSHOT_SUFFIX = "-release.json"
+UNMAPPED_KEYS = ("attack", "atlas")
+MAPPING_SUFFIX = "Mapping"
+# The name a note gives the framework, where it is not the snapshot's own ``framework``.
+NOTE_NAMES = {"attack": "ATT&CK", "atlas": "ATLAS"}
+RESIDUE_MISSING = ("yes", "partly", "no")
 REVIEW_ROW_KEYS = ("technique", "field", "id", "relationship", "noteSha256", "reviewed")
 WITHDRAWN_ROW_KEYS = ("technique", "field", "id", "reviewed")
 
@@ -357,12 +371,64 @@ def is_table_header_rows(lines):
             yield i
 
 
-def record_shape(record):
+def framework_keys(root: Path) -> list:
+    """The key of each framework with a snapshot under ``root``: UNMAPPED_KEYS, whether or not
+    their snapshots are there, then the others in name order."""
+    found = {p.name[:-len(SNAPSHOT_SUFFIX)] for p in (root / "crosswalks").glob("*" + SNAPSHOT_SUFFIX)}
+    return [*UNMAPPED_KEYS, *sorted(found - set(UNMAPPED_KEYS))]
+
+
+def snapshot_path(key: str) -> str:
+    return f"crosswalks/{key}{SNAPSHOT_SUFFIX}"
+
+
+def mapping_field(key: str) -> str:
+    """The technique array of the framework ``key``: "saf-mcp" gives "safMcpMapping"."""
+    first, *rest = key.split("-")
+    return first + "".join(part.capitalize() for part in rest) + MAPPING_SUFFIX
+
+
+def note_name(key: str, snapshot: dict) -> str:
+    """The name the notes of the framework ``key`` open with, before its release."""
+    return NOTE_NAMES.get(key) or snapshot["framework"]
+
+
+def listed(names) -> str:
+    """``names`` as words: "attack and atlas", "attack, atlas and saf-mcp"."""
+    *head, last = names
+    return f"{', '.join(head)} and {last}" if head else last
+
+
+def snapshot_shape(snapshot):
+    """None when a parsed release snapshot has the shape C9 and C10 read: an object with a
+    string ``release``, a string ``framework`` and an object ``techniques`` of string names,
+    each valid Unicode text; otherwise the reason it does not."""
+    if not isinstance(snapshot, dict) or not isinstance(snapshot.get("release"), str):
+        return "it records no release as a string"
+    cause = text_problem(snapshot["release"])
+    if cause is not None:
+        return f"its release is not valid Unicode text ({cause})"
+    if not isinstance(snapshot.get("framework"), str):
+        return "it records no framework as a string"
+    cause = text_problem(snapshot["framework"])
+    if cause is not None:
+        return f"its framework is not valid Unicode text ({cause})"
+    techniques = snapshot.get("techniques")
+    if not isinstance(techniques, dict) or not all(isinstance(v, str) for v in techniques.values()):
+        return "its techniques are not an object of string names"
+    for index, (eid, name) in enumerate(techniques.items()):
+        cause = text_problem(eid) or text_problem(name)
+        if cause is not None:
+            return f"its technique {index} is not valid Unicode text ({cause})"
+    return None
+
+
+def record_shape(record, keys):
     """None when the parsed crosswalks/review.json has the shape C9 reads; otherwise the
     reason it does not, naming the first place that fails, as ``wrong_shape`` words it.
 
     The shape is an object with four keys: ``releases``, an object holding a string release
-    under each key of RELEASE_SNAPSHOTS and no other key; ``entries`` and ``withdrawn``,
+    under each of ``keys``, the framework keys, and no other key; ``entries`` and ``withdrawn``,
     arrays of objects whose REVIEW_ROW_KEYS and WITHDRAWN_ROW_KEYS are strings; and
     ``unmapped``, an array of strings. Each of those strings, and each key of ``releases``,
     is valid Unicode text (see ``text_problem``), so a failure line that holds one can be
@@ -380,9 +446,8 @@ def record_shape(record):
         cause = text_problem(name)
         if cause is not None:
             return f"releases has a key that is not valid Unicode text ({cause})"
-    keys = [key for key, _framework, _path in RELEASE_SNAPSHOTS]
     if sorted(releases) != sorted(keys):
-        return f"releases has the keys {', '.join(sorted(releases)) or 'none'}, not {' and '.join(keys)}"
+        return f"releases has the keys {', '.join(sorted(releases)) or 'none'}, not {listed(keys)}"
     for key in keys:
         if not isinstance(releases[key], str):
             return f"releases.{key} is {json_type(releases[key])}, not a string"
@@ -416,17 +481,22 @@ def record_shape(record):
     return None
 
 
-def mapping_entries(techniques: list):
-    """([(technique id, field, entry)], failures): the entries of each technique's
-    MAPPING_FIELDS in matrix order, and a C9 failure for each such field that is not an
-    array and each entry that is not an object with a string id, a string relationship and
+def mapping_entries(techniques: list, keys):
+    """([(technique id, field, entry)], failures): the entries of each technique's crosswalk
+    arrays, one per framework of ``keys``, in matrix order, and a C9 failure for each array
+    named as one that no framework of ``keys`` has, each that is not an array and each entry that is not an object with a string id, a string relationship and
     a note that is a string or absent, which C9 cannot match against a row. So is an entry
     whose id is not valid Unicode text (see ``text_problem``): a line holding that id cannot
     be written out as UTF-8, so its failure names the entry by its place in the array."""
     entries, failures = [], []
+    fields = [mapping_field(key) for key in keys]
     for technique in techniques:
         tid = technique["id"]
-        for field in MAPPING_FIELDS:
+        for field in technique:
+            if field.endswith(MAPPING_SUFFIX) and field not in fields and text_problem(field) is None:
+                failures.append(f"C9 {tid} {field} is an array of no framework: crosswalks/ holds "
+                                f"no release snapshot for it")
+        for field in fields:
             if field not in technique:
                 continue
             value = technique[field]
@@ -448,10 +518,10 @@ def mapping_entries(techniques: list):
     return entries, failures
 
 
-def review_problems(techniques: list, record: dict, releases: dict) -> list:
+def review_problems(techniques: list, record: dict, snapshots: dict) -> list:
     """C9 failures for the mapping entries of ``techniques`` against ``record``, the parsed
-    entry-review record in the shape ``record_shape`` accepts, and ``releases``, the release
-    each snapshot records under the record's key for it ("attack", "atlas").
+    entry-review record in the shape ``record_shape`` accepts, and ``snapshots``, the parsed
+    release snapshot of each framework by its key ("attack", "atlas", "saf-mcp").
 
     An entry is matched to a row by technique, field and id, and each failure names it so.
     The note is compared by the sha256 of its UTF-8 bytes. A relationship or note that is
@@ -459,7 +529,7 @@ def review_problems(techniques: list, record: dict, releases: dict) -> list:
     comparison; such a note has no UTF-8 bytes to hash. Repeated copies of one entry are
     each compared with the row, and a line two copies would share is reported once.
     """
-    entries, failures = mapping_entries(techniques)
+    entries, failures = mapping_entries(techniques, snapshots)
     rows = {}
     for row in record["entries"]:
         rows.setdefault((row["technique"], row["field"], row["id"]), []).append(row)
@@ -503,42 +573,214 @@ def review_problems(techniques: list, record: dict, releases: dict) -> list:
     for key in rows:
         if key not in found:
             failures.append(f"C9 {' '.join(key)} is reviewed but absent from matrix.json")
-    carrying = {tid for tid, _field, _entry in entries}
+    fields = {mapping_field(key) for key in UNMAPPED_KEYS}
+    carrying = {tid for tid, field, _entry in entries if field in fields}
     unmapped = sorted({technique["id"] for technique in techniques} - carrying)
     if sorted(record["unmapped"]) != unmapped:
         failures.append(f"C9 {REVIEW_PATH} lists as unmapped {', '.join(record['unmapped']) or 'none'}; "
                         f"the techniques carrying no mapping are {', '.join(unmapped) or 'none'}")
-    for key, framework, path in RELEASE_SNAPSHOTS:
-        if record["releases"][key] != releases.get(key):
-            failures.append(f"C9 {REVIEW_PATH} records {framework} {record['releases'][key]}; "
-                            f"{path} records {releases.get(key)}")
+    for key, snapshot in snapshots.items():
+        if record["releases"][key] != snapshot["release"]:
+            failures.append(f"C9 {REVIEW_PATH} records {note_name(key, snapshot)} "
+                            f"{record['releases'][key]}; {snapshot_path(key)} records "
+                            f"{snapshot['release']}")
     return failures
+
+
+def read_snapshots(root: Path):
+    """({key: parsed snapshot}, None) for each framework of ``framework_keys``, or (None, the
+    C9 failure of the first snapshot that is missing, does not parse or has the wrong shape)."""
+    snapshots = {}
+    for key in framework_keys(root):
+        path = snapshot_path(key)
+        snapshot, cause = read_json(root / path)
+        if cause is not None:
+            return None, f"C9 {path} is missing or does not parse: {cause}"
+        cause = snapshot_shape(snapshot)
+        if cause is not None:
+            return None, f"C9 {path} parses but has the wrong shape: {cause}"
+        snapshots[key] = snapshot
+    return snapshots, None
 
 
 def check_crosswalk_review(root: Path, techniques: list) -> list:
     """C9 failures for ``techniques``, the techniques of matrix.json, against the
-    entry-review record and the two release snapshots under ``root``. A record or snapshot
+    entry-review record and the release snapshots under ``root``. A record or snapshot
     that is missing, does not parse or has the wrong shape is reported in one line naming
     the file, and nothing else is checked."""
     record, cause = read_json(root / REVIEW_PATH)
     if cause is not None:
         return [f"C9 {REVIEW_PATH} is missing or does not parse: {cause}"]
-    cause = record_shape(record)
+    cause = record_shape(record, framework_keys(root))
     if cause is not None:
         return [f"C9 {REVIEW_PATH} parses but has the wrong shape: {cause}"]
-    releases = {}
-    for key, _framework, path in RELEASE_SNAPSHOTS:
-        snapshot, cause = read_json(root / path)
+    snapshots, failure = read_snapshots(root)
+    if failure is not None:
+        return [failure]
+    return review_problems(techniques, record, snapshots)
+
+
+def residue_paths(key: str):
+    """(record, page): the residue record of the framework ``key`` and the page rendered from it."""
+    return f"crosswalks/{key}-residue.json", f"crosswalks/{key}-residue.md"
+
+
+def reason_problem(value):
+    """None when ``value`` is a reason one table cell can hold; otherwise what is wrong."""
+    if not isinstance(value, str):
+        return f"is {json_type(value)}, not a string"
+    cause = text_problem(value)
+    if cause is not None:
+        return f"is not valid Unicode text ({cause})"
+    if not value.strip():
+        return "is empty"
+    if "|" in value or len(value.splitlines()) != 1:
+        return "holds a pipe or a line break, which ends a table cell"
+    return None
+
+
+def residue_shape(residue):
+    """None when a parsed residue record has the shape C10 reads: ``unmapped``, an object of
+    technique id to reason, and ``unmatched``, an object of outside technique id to an object
+    of ``missing``, one of RESIDUE_MISSING, and ``reason``; otherwise the reason it does not."""
+    if not isinstance(residue, dict):
+        return f"the top level is {json_type(residue)}, not an object"
+    for key in ("unmapped", "unmatched"):
+        if not isinstance(residue.get(key), dict):
+            return f"the top level has no {key} object"
+        for index, name in enumerate(residue[key]):
+            cause = text_problem(name)
+            if cause is not None:
+                return f"{key} has a key, at {index}, that is not valid Unicode text ({cause})"
+    for tid, reason in residue["unmapped"].items():
+        cause = reason_problem(reason)
         if cause is not None:
-            return [f"C9 {path} is missing or does not parse: {cause}"]
-        if not isinstance(snapshot, dict) or not isinstance(snapshot.get("release"), str):
-            return [f"C9 {path} parses but has the wrong shape: it records no release as a string"]
-        cause = text_problem(snapshot["release"])
+            return f"unmapped.{tid} {cause}"
+    for eid, row in residue["unmatched"].items():
+        if not isinstance(row, dict):
+            return f"unmatched.{eid} is {json_type(row)}, not an object"
+        if row.get("missing") not in RESIDUE_MISSING:
+            return f"unmatched.{eid}.missing is not one of {', '.join(RESIDUE_MISSING)}"
+        cause = reason_problem(row.get("reason"))
         if cause is not None:
-            return [f"C9 {path} parses but has the wrong shape: its release is not valid Unicode "
-                    f"text ({cause})"]
-        releases[key] = snapshot["release"]
-    return review_problems(techniques, record, releases)
+            return f"unmatched.{eid}.reason {cause}"
+    return None
+
+
+def render_residue(key: str, snapshot: dict, techniques: list, residue: dict) -> str:
+    """The residue page of the framework ``key``, from a residue record that lists the right ids."""
+    record, _page = residue_paths(key)
+    name, field = note_name(key, snapshot), mapping_field(key)
+    outside = snapshot["techniques"]
+    names = {t["id"]: t.get("name") for t in techniques}
+    unmapped, unmatched = residue["unmapped"], residue["unmatched"]
+    counts = {value: sum(1 for row in unmatched.values() if row["missing"] == value)
+              for value in RESIDUE_MISSING}
+    lines = [
+        f"# {name}: the techniques only one side names",
+        "",
+        f"<!-- Rendered from {record}, matrix.json and {snapshot_path(key)} by",
+        "     python3 scripts/check_cross_references.py --fix-residue. Edit the record, not this page. -->",
+        "",
+        f"Read against {name} {snapshot['release']}, the release `{snapshot_path(key)}` names.",
+        f"`matrix.json` maps {len(techniques) - len(unmapped)} of its {len(techniques)} techniques to "
+        f"{len(outside) - len(unmatched)} of the {len(outside)} {name}",
+        f"techniques in `{field}`. This page lists the rest of both. The ids are checked against",
+        "`matrix.json` and the snapshot; each reason is a reviewer's reading.",
+        "",
+        f"## {name} techniques no matrix technique maps to",
+        "",
+        f"\"May be missing\" says whether `matrix.json` may lack a technique here: yes for {counts['yes']},",
+        f"partly for {counts['partly']}, where a technique names a part of it, and no for {counts['no']}. "
+        "A yes is a question for",
+        "review, not a decision to add a technique.",
+        "",
+        f"| ID | {name} technique | May be missing | Reason |",
+        "|----|------|------|------|",
+        *(f"| {eid} | {outside[eid]} | {unmatched[eid]['missing']} | {unmatched[eid]['reason']} |"
+          for eid in sorted(unmatched)),
+        "",
+        f"## Matrix techniques with no {name} counterpart",
+        "",
+        "| ID | Technique | Reason |",
+        "|----|------|------|",
+        *(f"| {tid} | {names[tid]} | {unmapped[tid]} |" for tid in sorted(unmapped)),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def residue_state(root: Path, techniques: list, key: str, snapshot: dict):
+    """(C10 failures of the residue record of the framework ``key``, its rendered page or None
+    when the record fails)."""
+    path, _page = residue_paths(key)
+    residue, cause = read_json(root / path)
+    if cause is not None:
+        return [f"C10 {path} is missing or does not parse: {cause}"], None
+    cause = residue_shape(residue)
+    if cause is not None:
+        return [f"C10 {path} parses but has the wrong shape: {cause}"], None
+    field = mapping_field(key)
+    entries, _failures = mapping_entries(techniques, [key])
+    entries = [(tid, entry) for tid, f, entry in entries if f == field]
+    ids = {t["id"] for t in techniques}
+    want = {"unmapped": ids - {tid for tid, _entry in entries},
+            "unmatched": set(snapshot["techniques"]) - {entry["id"] for _tid, entry in entries}}
+    failures = []
+    for tid in sorted(want["unmapped"] - set(residue["unmapped"])):
+        failures.append(f"C10 {tid} carries no {field} entry and {path} does not list it as unmapped")
+    for tid in sorted(set(residue["unmapped"]) - want["unmapped"]):
+        why = f"carries a {field} entry" if tid in ids else "is not a technique in matrix.json"
+        failures.append(f"C10 {tid} is listed as unmapped in {path} and {why}")
+    for eid in sorted(want["unmatched"] - set(residue["unmatched"])):
+        failures.append(f"C10 {eid} is named by no {field} entry and {path} does not list it as unmatched")
+    for eid in sorted(set(residue["unmatched"]) - want["unmatched"]):
+        why = (f"a {field} entry names it" if eid in snapshot["techniques"]
+               else f"{snapshot_path(key)} does not hold it")
+        failures.append(f"C10 {eid} is listed as unmatched in {path} and {why}")
+    if failures:
+        return failures, None
+    return [], render_residue(key, snapshot, techniques, residue)
+
+
+def check_residues(root: Path, techniques: list) -> list:
+    """C10 failures for every framework but the ones of UNMAPPED_KEYS. A snapshot that cannot be
+    read is C9's to report, and leaves C10 nothing to check."""
+    snapshots, failure = read_snapshots(root)
+    if failure is not None:
+        return []
+    failures = []
+    for key, snapshot in snapshots.items():
+        if key in UNMAPPED_KEYS:
+            continue
+        found, want = residue_state(root, techniques, key, snapshot)
+        failures.extend(found)
+        if want is None:
+            continue
+        _record, page = residue_paths(key)
+        try:
+            have = (root / page).read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            have = None
+        if have != want:
+            failures.append(f"C10 {page} differs from its rendering; run "
+                            f"python3 scripts/check_cross_references.py --fix-residue")
+    return failures
+
+
+def fix_residues(root: Path, techniques: list) -> list:
+    """Write each residue page whose record passes C10. Returns the pages that changed."""
+    snapshots, _failure = read_snapshots(root)
+    changed = []
+    for key, snapshot in (snapshots or {}).items():
+        if key in UNMAPPED_KEYS:
+            continue
+        _failures, want = residue_state(root, techniques, key, snapshot)
+        path = root / residue_paths(key)[1]
+        if want is not None and not (path.exists() and path.read_bytes() == want.encode("utf-8")):
+            path.write_bytes(want.encode("utf-8"))
+            changed.append(residue_paths(key)[1])
+    return changed
 
 
 def run_checks(root: Path) -> list:
@@ -643,6 +885,9 @@ def run_checks(root: Path) -> list:
     techniques = json.loads((root / "matrix.json").read_text(encoding="utf-8"))["techniques"]
     failures.extend(check_crosswalk_review(root, techniques))
 
+    # C10 -- every other framework's residue is listed, with a reason, on its page.
+    failures.extend(check_residues(root, techniques))
+
     return failures
 
 
@@ -693,6 +938,10 @@ def main(argv: list) -> int:
         else:
             print("FIXED: rewrote the generated block" if changed else "OK: generated block already current")
 
+    if "--fix-residue" in argv:
+        for page in fix_residues(ROOT, matrix["techniques"]) or ["no page; each is current or fails C10"]:
+            print(f"FIXED: wrote {page}")
+
     failures = run_checks(ROOT)
     if failures:
         print(f"FAIL: {len(failures)} cross-reference check(s) failed:")
@@ -708,17 +957,28 @@ def main(argv: list) -> int:
         f"{len(no_counterpart)} with no counterpart named, disjoint, "
         f"union equals the {len(ids)} techniques in matrix.json"
     )
-    entries, _failures = mapping_entries(matrix["techniques"])
+    snapshots, _failure = read_snapshots(ROOT)
+    entries, _failures = mapping_entries(matrix["techniques"], snapshots)
     record, _cause = read_json(ROOT / REVIEW_PATH)
-    per_field = {field: sum(1 for _tid, f, _entry in entries if f == field) for field in MAPPING_FIELDS}
+    per_field = ", ".join(
+        f"{sum(1 for _tid, f, _entry in entries if f == mapping_field(key))} {mapping_field(key)}"
+        for key in snapshots)
+    releases = ", ".join(f"{note_name(key, s)} {s['release']}" for key, s in snapshots.items())
     print(
         f"OK: crosswalk review clean: the {len(entries)} entries in matrix.json "
-        f"({per_field['attackMapping']} attackMapping, {per_field['atlasMapping']} atlasMapping) "
+        f"({per_field}) "
         f"each match their one row of {REVIEW_PATH} in relationship and note, none of the "
         f"{len(record['withdrawn'])} withdrawn entries is present, and the unmapped list "
-        f"({', '.join(record['unmapped']) or 'none'}) and the releases (ATT&CK "
-        f"{record['releases']['attack']}, ATLAS {record['releases']['atlas']}) hold"
+        f"({', '.join(record['unmapped']) or 'none'}) and the releases ({releases}) hold"
     )
+    for key in snapshots:
+        if key in UNMAPPED_KEYS:
+            continue
+        path, page = residue_paths(key)
+        residue, _cause = read_json(ROOT / path)
+        print(f"OK: {page} lists the {len(residue['unmapped'])} matrix techniques and the "
+              f"{len(residue['unmatched'])} {note_name(key, snapshots[key])} techniques "
+              f"no {mapping_field(key)} entry joins")
     return 0
 
 
