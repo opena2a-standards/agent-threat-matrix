@@ -36,9 +36,7 @@ The tactics, in kill chain order:
 
 **61 techniques** across 9 tactics. **40 families** grouping related techniques by attack vector. **16 techniques with real-world evidence**. **42 techniques validated in controlled lab environments**. **3 techniques adapted from traditional environments** (marked as such).
 
-The live API at `https://api.oa2a.org/api/v1/threat-matrix` still labels the matrix 1.1 while this repository is at 1.2; the technique and tactic counts agree.
-
-In that API's response, each technique's `attackClass` holds its family, such as `RAG-POISON`, and there is no `family` field; the canonical class is not served. Tell the two shapes apart by the `family` field, not by the version: where a technique has no `family`, read `attackClass` as its family and take its canonical class from `matrix.json` by technique id.
+The live API at `https://api.oa2a.org/api/v1/threat-matrix` serves this matrix, and `python3 scripts/check_live_api_drift.py` compares what it serves with `matrix.json`.
 
 ## Who this is for
 

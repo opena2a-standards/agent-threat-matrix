@@ -29,7 +29,7 @@ cd agent-threat-matrix
 python3 scripts/validate_matrix.py
 ```
 
-Where it stops today: the README's [Matrix Overview](../README.md#matrix-overview) states which version the live API serves.
+Where it stops today: the site renders what the live API serves, and `python3 scripts/check_live_api_drift.py` says whether that matches `matrix.json`.
 
 ## A web page tells your agent what to do
 
@@ -119,7 +119,7 @@ python3 scripts/validate_matrix.py
 matrix.json validates against schema 1.2: 61 techniques (0 sub-techniques), 19 data sources, 58 evidence entries resolved (24 techniques with none) against wildPrevalenceSource and the 6 pages, 15 challenges and 12 scenario pages evidence-sources.json pins, 6 techniques name a runtime control with the test that shows the stop, technique-ids.json, STIX bundle, evidence-gaps.json and no-wild-observation.json in sync (matrixCommit b554a22db7fce6826b776e730b8955aed3583cf8, ids match matrix.json at that commit)
 ```
 
-Where it stops today: no technique in this release has the status `deprecated`, so no consumer has had to follow a `replacedBy` yet. The README's [Matrix Overview](../README.md#matrix-overview) states which version the live API serves.
+Where it stops today: no technique in this release has the status `deprecated`, so no consumer has had to follow a `replacedBy` yet.
 
 Out of scope: how a consumer stores, caches or displays the ids.
 
