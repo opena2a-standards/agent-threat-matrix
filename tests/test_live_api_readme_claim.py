@@ -1,10 +1,13 @@
-"""The README's live-API sentence is checked against the live payload.
+"""A README sentence about the live API is checked against the live payload.
 
-README.md states, in prose, which version the live API at api.oa2a.org labels the
+README.md stated, in prose, which version the live API at api.oa2a.org labels the
 matrix with, which version this repository is at, and that the technique and tactic
-counts agree. A second paragraph states that the API serves each technique's family as its
+counts agree. A second paragraph stated that the API serves each technique's family as its
 attackClass. scripts/check_live_api_drift.py fetches that payload, so it is the check
-that must hold both to it, and that must compare each technique's fields by id. Every case stubs the fetch: no network is used.
+that must hold both to it, and that must compare each technique's fields by id. The live
+API now serves version 1.2 and the family field, so README.md holds neither paragraph;
+the cases that need them read OLD_README, the README with both put back. Every case stubs
+the fetch: no network is used.
 """
 
 import copy
@@ -21,9 +24,20 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts" / "check_live_api_drift.py"
 SPEC = json.loads((ROOT / "matrix.json").read_text())
 README = (ROOT / "README.md").read_text()
-CLAIM_LINE = next(n for n, line in enumerate(README.splitlines(), 1)
+# The two paragraphs README.md held while the live API served 1.1 with the family in attackClass.
+VERSION_PARAGRAPH = (
+    "The live API at `https://api.oa2a.org/api/v1/threat-matrix` still labels the matrix 1.1 "
+    "while this repository is at 1.2; the technique and tactic counts agree.")
+CLASS_PARAGRAPH = (
+    "In that API's response, each technique's `attackClass` holds its family, such as "
+    "`RAG-POISON`, and there is no `family` field; the canonical class is not served. Tell the "
+    "two shapes apart by the `family` field, not by the version: where a technique has no "
+    "`family`, read `attackClass` as its family and take its canonical class from `matrix.json` "
+    "by technique id.")
+OLD_README = README.rstrip("\n") + f"\n\n{VERSION_PARAGRAPH}\n\n{CLASS_PARAGRAPH}\n"
+CLAIM_LINE = next(n for n, line in enumerate(OLD_README.splitlines(), 1)
                   if "labels the matrix" in line)
-CLASS_LINE = next((n for n, line in enumerate(README.splitlines(), 1)
+CLASS_LINE = next((n for n, line in enumerate(OLD_README.splitlines(), 1)
                    if "each technique's `attackClass` holds its family" in line), None)
 
 
@@ -62,16 +76,26 @@ def _live(version, drop_technique=False):
 
 
 def _readme(live_version="1.1", repo_version="1.2"):
-    shipped = "still labels the matrix 1.1 while this repository is at 1.2"
-    assert README.count(shipped) == 1
-    return README.replace(
-        shipped,
+    old = "still labels the matrix 1.1 while this repository is at 1.2"
+    assert OLD_README.count(old) == 1
+    return OLD_README.replace(
+        old,
         f"still labels the matrix {live_version} while this repository is at {repo_version}",
     )
 
 
-def test_shipped_readme_matches_a_live_api_serving_1_1():
-    assert CHK.readme_findings(README, _live("1.1"), SPEC) == []
+def test_shipped_readme_states_no_live_version_and_no_served_family():
+    assert CHK.LIVE_CLAIM not in README
+    assert CHK.CLASS_CLAIM not in README
+    assert "no `family` field" not in README
+
+
+def test_shipped_readme_matches_a_live_api_serving_matrix_json():
+    assert CHK.readme_findings(README, _live(SPEC["version"]), SPEC) == []
+
+
+def test_old_readme_matches_a_live_api_serving_1_1():
+    assert CHK.readme_findings(OLD_README, _live("1.1"), SPEC) == []
 
 
 def test_wrong_live_version_in_readme_is_reported():
@@ -89,7 +113,7 @@ def test_wrong_repository_version_in_readme_is_reported():
 
 
 def test_sentence_must_go_once_the_live_api_catches_up():
-    findings = CHK.readme_findings(README, _live("1.2"), SPEC)
+    findings = CHK.readme_findings(OLD_README, _live("1.2"), SPEC)
     assert len(findings) == 2
     assert findings[0].startswith(
         f"README.md:{CLAIM_LINE} says the live API labels the matrix 1.1; it serves '1.2'")
@@ -105,7 +129,7 @@ def test_a_gap_stated_between_equal_versions_is_reported():
 
 
 def test_counts_agree_claim_is_checked():
-    findings = CHK.readme_findings(README, _live("1.1", drop_technique=True), SPEC)
+    findings = CHK.readme_findings(OLD_README, _live("1.1", drop_technique=True), SPEC)
     n = len(SPEC["techniques"])
     assert findings == [
         f"README.md:{CLAIM_LINE} says the technique and tactic counts agree; "
@@ -114,7 +138,7 @@ def test_counts_agree_claim_is_checked():
 
 
 def test_unparseable_live_version_claim_is_reported():
-    text = README.replace("still labels the matrix 1.1", "still labels the matrix one-point-one")
+    text = OLD_README.replace("still labels the matrix 1.1", "still labels the matrix one-point-one")
     findings = CHK.readme_findings(text, _live("1.1"), SPEC)
     assert findings == [
         f"README.md:{CLAIM_LINE} states the live API's matrix version, but no version "
@@ -152,22 +176,30 @@ def test_main_fails_on_a_wrong_readme_version_that_is_otherwise_a_noted_drift(mo
 
 
 def test_main_fails_when_the_registry_caught_up_but_the_readme_did_not(monkeypatch, capsys):
-    rc = _run_main(monkeypatch, README, _live(SPEC["version"]))
+    rc = _run_main(monkeypatch, OLD_README, _live(SPEC["version"]))
     out = capsys.readouterr().out
     assert rc == 1, out
     assert "remove the sentence" in out
 
 
-def test_main_passes_the_shipped_readme_on_a_pull_request(monkeypatch, capsys):
-    rc = _run_main(monkeypatch, README, _live("1.1"), event="pull_request")
+def test_main_passes_the_old_readme_on_a_pull_request(monkeypatch, capsys):
+    rc = _run_main(monkeypatch, OLD_README, _live("1.1"), event="pull_request")
     out = capsys.readouterr().out
     assert rc == 0, out
 
 
 def test_main_passes_once_the_sentence_is_removed_after_the_registry_catches_up(monkeypatch, capsys):
-    rc = _run_main(monkeypatch, _without_live_statements(README), _live(SPEC["version"]))
+    assert _without_live_statements(OLD_README).rstrip("\n") == README.rstrip("\n")
+    rc = _run_main(monkeypatch, _without_live_statements(OLD_README), _live(SPEC["version"]))
     out = capsys.readouterr().out
     assert rc == 0, out
+
+
+def test_main_passes_the_shipped_readme_on_a_live_api_serving_matrix_json(monkeypatch, capsys):
+    rc = _run_main(monkeypatch, README, _live(SPEC["version"]))
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert out.startswith(f"Live registry matches matrix.json: version {SPEC['version']}, ")
 
 
 # ------------------------------------------------------------------ each technique, by id
@@ -218,7 +250,7 @@ def test_main_fails_on_the_old_fields_under_the_current_version(monkeypatch, cap
     # The 1.2 release held the family in attackClass, so an import of it carries the
     # version of matrix.json and the old meaning.
     live = _serve_family_as_attack_class(_live(SPEC["version"]))
-    rc = _run_main(monkeypatch, _without_live_statements(README), live)
+    rc = _run_main(monkeypatch, _without_live_statements(OLD_README), live)
     out = capsys.readouterr().out
     assert rc == 1, out
     assert "  - family differs on " in out
@@ -226,7 +258,7 @@ def test_main_fails_on_the_old_fields_under_the_current_version(monkeypatch, cap
 
 
 def test_main_notes_differing_fields_on_a_pull_request(monkeypatch, capsys):
-    rc = _run_main(monkeypatch, README, _live("1.1"), event="pull_request")
+    rc = _run_main(monkeypatch, OLD_README, _live("1.1"), event="pull_request")
     out = capsys.readouterr().out
     assert rc == 0, out
     assert "NOTE: attackClass differs on " in out
@@ -234,14 +266,14 @@ def test_main_notes_differing_fields_on_a_pull_request(monkeypatch, capsys):
 
 # ------------------------------------------------------------------ the README paragraph
 
-def test_the_readme_says_how_to_read_the_served_attack_class():
+def test_the_old_readme_said_how_to_read_the_served_attack_class():
     assert CLASS_LINE is not None
-    assert "no `family` field" in README.splitlines()[CLASS_LINE - 1]
+    assert "no `family` field" in OLD_README.splitlines()[CLASS_LINE - 1]
 
 
 def test_the_readme_paragraph_fails_once_one_technique_carries_a_family():
     live = _live("1.1")
     live["techniques"][0]["family"] = SPEC["techniques"][0]["family"]
-    findings = CHK.readme_findings(README, live, SPEC)
+    findings = CHK.readme_findings(OLD_README, live, SPEC)
     assert len(findings) == 1
     assert findings[0].startswith(f"README.md:{CLASS_LINE} says the live API serves the family")
