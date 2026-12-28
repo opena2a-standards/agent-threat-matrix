@@ -88,7 +88,7 @@
           "maximum": 100
         },
         "wildSampleCount": {
-          "description": "The wildSampleCount the same endpoint served with wildPrevalence, and 0 where it served none: the callbacks plus the page visits behind that wildPrevalence, a whole number. 0 means the technique has no wild samples behind it.",
+          "description": "The wildSampleCount the same endpoint served with wildPrevalence, and 0 where it served none. wildSampleCount is the callbacks plus the page visits behind that wildPrevalence, a whole number the same endpoint serves with it. 0 means the technique has no wild samples behind it.",
           "type": "integer",
           "minimum": 0,
           "x-semantic": "must be above 0 wherever wildPrevalence is above 0"
