@@ -25,7 +25,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 API_URL = "https://api.oa2a.org/api/v1/threat-matrix"
-FILES = ("matrix.json", "technique-ids.json", "schema/threat-matrix-v1.2.schema.json",
+FILES = ("matrix.json", "technique-ids.json", "published-technique-ids.json",
+         "schema/threat-matrix-v1.2.schema.json",
          "schema/consumer-readiness.json", "schema/evidence-sources.schema.json",
          "scripts/validate_matrix.py", "scripts/generate_stix.py", "scripts/sync_wild_prevalence.py",
          "scripts/check_technique_pages.py", "related-projects.json", "docs/data-sources.md",
