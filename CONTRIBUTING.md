@@ -30,6 +30,7 @@ agent-threat-matrix/
 ├── CONTRIBUTING.md           # How to propose new techniques
 ├── GOVERNANCE.md             # Who decides what enters the matrix, and how it changes
 ├── CHANGELOG.md
+├── CITATION.cff              # How to cite the framework, in Citation File Format
 └── LICENSE                   # Apache-2.0
 ```
 
