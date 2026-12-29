@@ -69,6 +69,8 @@ When referencing individual techniques:
 When referencing the framework:
 > OpenA2A. "AI Agent Threat Matrix v1.2." September 2026. https://threats.opena2a.org
 
+The framework citation is also available in machine-readable form in [`CITATION.cff`](CITATION.cff), which does not cite individual techniques.
+
 ## Documentation
 
 - [Overview](docs/overview.md): the matrix's purpose, and what it covers and leaves to MITRE ATLAS, the OWASP Top 10 for LLM and MITRE ATT&CK
