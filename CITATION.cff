@@ -1,0 +1,12 @@
+# The citation of the AI Agent Threat Matrix, in Citation File Format 1.2.0.
+# tests/test_citation.py holds `version` to the version README.md and matrix.json state,
+# and `date-released` to the day CHANGELOG.md gives that version.
+cff-version: 1.2.0
+message: "If you reference this framework, please cite it as below."
+title: "AI Agent Threat Matrix"
+authors:
+  - name: "OpenA2A"
+version: "1.2"
+date-released: "2026-09-08"
+url: "https://threats.opena2a.org"
+license: Apache-2.0
