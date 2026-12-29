@@ -168,6 +168,11 @@ a page differs from what `matrix.json` renders.
 
 ## Reporting Errors
 
+A vulnerability or a wrong matrix entry is reported the way [SECURITY.md](SECURITY.md)
+describes. Read that page before you open an issue or a pull request: it says which findings
+are security reports that are sent privately, and which are ordinary corrections that take
+the public route below.
+
 If you find an error in a technique description, evidence citation, or cross-reference mapping, please file an issue with:
 
 - The technique or family ID
