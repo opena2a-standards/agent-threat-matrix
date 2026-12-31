@@ -130,6 +130,10 @@ this repository first. This page adds what is specific to the matrix.
 - Every normative change carries an entry under "Unreleased" in `CHANGELOG.md` that names
   the technique ids it touches, and the version step of the next section.
 
+A vulnerability in this repository's scripts or data, or a matrix entry believed wrong, is
+reported the way [SECURITY.md](SECURITY.md) describes. That page says which findings are
+sent privately and which are ordinary corrections that take the public route.
+
 The maintainers of record decide on the issue or pull request thread, and the decision is
 recorded there.
 
