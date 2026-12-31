@@ -73,7 +73,7 @@ The framework citation is also available in machine-readable form in [`CITATION.
 
 ## Documentation
 
-- [Overview](docs/overview.md): the matrix's purpose, and what it covers and leaves to MITRE ATLAS, the OWASP Top 10 for LLM and MITRE ATT&CK
+- [Overview](docs/overview.md): the matrix's purpose, and what it covers and leaves to MITRE ATLAS, the OWASP Top 10 for LLM, MITRE ATT&CK and SAFE-MCP
 - [Families](docs/attack-classes.md): every family with its description and techniques, rendered from `matrix.json`
 - [Cross-framework mapping](docs/cross-framework-mapping.md): what HackMyAgent, DVAA, OASB and the MITRE and OWASP mapping documents provide, and how `python3 scripts/check_readme_claims.py` checks their figures
 - [Attack paths](docs/attack-paths.md): complete kill chain traversals demonstrated in DVAA
