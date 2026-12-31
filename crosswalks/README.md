@@ -6,6 +6,7 @@ relation between the matrix technique and it (`exactMatch`, `closeMatch`, `broad
 `narrowMatch` or `relatedMatch`), and a note that names the release the id was read against.
 This directory holds the resolvable snapshot of those releases, the residue the crosswalk
 leaves and the record of the review each entry passed.
+[Data files](#data-files) has an entry for each JSON file here.
 
 The mappings were read from the release data itself, a git clone of each published data
 repository, not a REST walk:
@@ -62,13 +63,86 @@ it alone with `python3 -m pytest -q tests/test_crosswalks.py`. The relation on t
 under `cross-references/` is separate: those pages are a tactic-grain analyst reading, while
 these arrays are the technique-grain crosswalk in the data.
 
+## Data files
+
+One entry for each JSON file in this directory: what it holds, whether a script writes it or it
+is edited by hand, and what reads or checks it.
+
+### `attack-release.json`
+
+The id and name of each current technique of the ATT&CK Enterprise release it names.
+
+- Fields: `framework`, `release`, `source`, `read` (the read date) and `techniques`, an object
+  that gives a technique's name by its id.
+- Written by: `scripts/build_crosswalk_index.py`, run by hand on the release file
+- Checked by: `scripts/check_cross_references.py` reads it and compares its release with the one
+  in `review.json`. `tests/test_crosswalks.py` resolves every `attackMapping` id against it.
+
+### `atlas-release.json`
+
+The id and name of each technique of the ATLAS release it names.
+
+- Fields: the same as `attack-release.json`
+- Written by: `scripts/build_crosswalk_index.py`, in the same run as `attack-release.json`
+- Checked by: `scripts/check_cross_references.py` reads it and compares its release with the one
+  in `review.json`. `tests/test_crosswalks.py` resolves every `atlasMapping` id against it.
+
+### `saf-mcp-release.json`
+
+The id and name of each technique that is active in SAF-MCP at the commit it names.
+
+- Fields: the same as `attack-release.json`. `release` is the first 12 characters of the commit.
+- Written by: `scripts/build_crosswalk_index.py --saf-mcp <clone>`, run by hand
+- Checked by: `scripts/check_cross_references.py` reads it, compares its release with the one in
+  `review.json` and holds `saf-mcp-residue.json` to its ids. `tests/test_crosswalks.py` resolves
+  every `safMcpMapping` id against it.
+
+### `saf-mcp-residue.json`
+
+The reasons for what the SAF-MCP crosswalk leaves on both sides.
+
+- Fields: `unmapped`, which gives the reason for each matrix technique with no `safMcpMapping`
+  entry, by its id; and `unmatched`, which gives a `reason` for each SAF-MCP technique no entry
+  names, with `missing` (`yes`, `partly` or `no`) for whether the matrix may be missing it.
+- Written by: no script; it is edited by hand
+- Checked by: `scripts/check_cross_references.py`, which also renders `saf-mcp-residue.md` from
+  it with `--fix-residue`
+
+### `review.json`
+
+The record of the review of each entry in the three cross-reference arrays.
+
+- Fields: `releases`, the release of each framework the entries were reviewed against;
+  `entries`, a row for each admitted entry; `withdrawn`, a row for each entry withdrawn on
+  review; and `unmapped`, the ids of the techniques with no ATT&CK or ATLAS entry. A row in
+  `entries` holds `technique`, `field`, `id`, `relationship`, `noteSha256` and `reviewed`; a row
+  in `withdrawn` holds the same without `relationship` and `noteSha256`.
+- Written by: no script; it is edited by hand, from the review
+- Checked by: `scripts/check_cross_references.py`
+
+### `technique-crosswalk.json`
+
+The HackMyAgent checks, OASB-1 controls, AIIS signatures and DVAA scenarios of each technique,
+and the reverse views.
+
+- Fields: `schemaVersion`, `generated`, `matrix`, `inputs`, `byTechnique`, `byHmaCheck`,
+  `byOasbControl`, `byAiisSignature`, `byDvaaScenario`, `byPayload`, `unjoined` and
+  `notAssessed`. [The section on this file](#checks-controls-signatures-and-scenarios-per-technique)
+  says how to read them.
+- Written by: `scripts/build_technique_crosswalk.py`. `scripts/sync_wild_prevalence.py` and
+  `scripts/pin_evidence_sources.py` render it again with that script when they write
+  `matrix.json`.
+- Checked by: `scripts/check_technique_crosswalk.py`
+
 ## Adding a framework
 
 Both checks find the frameworks by the snapshots in this directory, so another one needs data
 and no change to them. `<key>-release.json` puts the array `<key>Mapping` under them, the key
 in camel case: `saf-mcp-release.json` gives `safMcpMapping`. Its notes open with the snapshot's
 `framework` and `release`. Beside the snapshot it needs the array and its `<array>Entry`
-definition in the schema, a release and rows in `review.json`, and a `<key>-residue.json`. The
+definition in the schema, a release and rows in `review.json`, and a `<key>-residue.json`. Each
+new JSON file needs an entry under [Data files](#data-files), or
+`tests/test_crosswalks_readme_files.py` fails. The
 STIX bundle carries an array only once `scripts/generate_stix.py` has a line that gives its
 links.
 
