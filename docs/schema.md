@@ -1,5 +1,7 @@
 # Schema
 
+[Data files](#data-files), at the end of this page, has an entry for every JSON file in the repository's root: what it holds, its fields, and the scripts and the schema that cover it. The paragraphs before it explain the fields and the rules of `matrix.json` and of the files the validator reads with it.
+
 `matrix.json` follows `schema/threat-matrix-v1.2.schema.json` (JSON Schema 2020-12). `scripts/validate_matrix.py` checks the file against that schema and the rules the schema cannot state (ids resolve, `replacedBy` and `parentId` present exactly when required, `technique-ids.json` in sync, a `wildSampleCount` above 0 wherever `wildPrevalence` is above 0). `matrixCommit` in `technique-ids.json` is the 40-character sha of the commit whose `matrix.json` the id list indexes; the validator refuses a value of any other shape, and in a checkout that has the commit's history it also refuses a sha that names no commit or whose `matrix.json` carries different ids (a shallow checkout without that commit, a partial clone without that commit's tree or `matrix.json`, or a copy without git, gets the shape check only, and the validator's summary line says which check ran). `published-technique-ids.json` holds the ids each released version published, one block per version starting with 1.2; the validator refuses a published id that has no record in `matrix.json`, a block that lacks an id of the block before it, and a `technique-ids.json` that lacks an id of the last block. Technique ids may take the form `T-NNNN.NNN` for a sub-technique, listed flat in `techniques` with a `parentId`; `schema/consumer-readiness.json` keeps dotted ids out of the file until the listed consumers accept them. `stix/agent-threat-matrix-bundle.json` is a STIX 2.1 rendering of the matrix produced by `scripts/generate_stix.py`, with deterministic object ids; the validator fails when the committed bundle differs from a fresh rendering. Every STIX object takes its `modified` date from `updated` in `matrix.json`, so when the file's content other than `updated` differs from the committed copy the validator also requires `updated` to be no earlier than the current date. Evidence tiers are defined in `docs/evidence-tiers.md`, which the Evidence Standard table on that page, `CONTRIBUTING.md` and `EVIDENCE_AUDIT.md` quote; `scripts/check_evidence_tiers.py` reads those three pages and `README.md` and checks that each definition written there on a line of the form `| **Observed** | <definition> |` or `- **OBSERVED**: <definition>` quotes it word for word, that such a list-item definition ends on its line (the next line is a bulleted list item with text indented no further than it, or is blank and the first line after the blank lines is indented less than the text of the definition's list item, which starts after the spaces and tabs that follow the marker, or one column after the marker when those cover five or more columns), and that each of the three pages defines every tier. It reads a list item and a code block where CommonMark reads one: a line whose marker is followed by a no-break space, or is indented four or more columns past the text of the list item it is inside (past the margin when it is inside none), is not a definition and does not end one, and a code fence ends with the list item it is in.
 
 A technique's `family` is the attack vector it uses, such as `RAG-POISON`: the id of its entry in the top-level `attackClasses`, and the validator refuses one that names no entry there. Its `attackClass` is its canonical attack class, such as `injection`: the schema admits only the ten classes of `canonical-classes.json`, and `scripts/check_canonical_classes.py` refuses a class other than the one whose `primary` array lists the technique. Until the field holding the family was named `family`, it was named `attackClass`, in every 1.0 and 1.1 file and in the 1.2 release of 2026-09-08, so the version alone does not say which of the two an `attackClass` holds: where a technique has no `family`, its `attackClass` is its family, and where it has one, its `attackClass` is its canonical class. `scripts/check_live_api_drift.py` compares both fields, the evidence tier, `dvaaValidation`, the checks and the controls of each technique the live API serves with `matrix.json`, by id; renaming a required technique field is a MAJOR step of [the version rule](../GOVERNANCE.md#the-version-rule). The entries of the top-level `attackClasses` are the families: the array keeps its name, and [the families page](attack-classes.md) lists them.
@@ -15,3 +17,79 @@ The top-level `dataSources` is the data source vocabulary: telemetry a defender 
 `no-wild-observation.json` lists the sorted ids of the techniques with no wild observation. One rule decides it, and the file's `description` states it: `wildSampleCount` is 0, so the registry's honeypot telemetry held no sample of the technique at the read `wildPrevalenceSource` records. The evidence tier is not read, since a technique can be `observed` in a published report and have no wild sample. The list is not `evidence-gaps.json`, which holds the techniques whose `evidence` is empty or absent. `python3 scripts/generate_stix.py` writes both files, and the validator fails when either differs from a fresh rendering, so neither is edited by hand.
 
 A technique's optional `runtimeControls` array names the controls that stop it while the agent runs, of any product. Each entry gives the `product`, the `control` (its id or name), the GitHub `repository` of the product, the 40-character `commit` sha the test was read at, the `testPath` of the test file at that commit and the `testName` of the test in it that asserts the refusal, with an optional `note` that says what the test asserts and the setting the control needs. The validator refuses an entry without a `testPath` or any other of the six, an empty array, and an entry that repeats another on the same technique; it checks the shape of the entry and does not open the test, so an entry is added only by someone who has opened the test at that commit and read that it asserts a refusal of the act. A test that only records or scores the act, or that covers code the product does not run, does not back an entry. An entry says the control refused the act its test makes, not every form of the technique, and a technique without the field has no control recorded, which does not say that none exists. The validator's summary line counts the techniques that name one, and [Data sources](data-sources.md#runtime-controls) lists them with a link to each test. The STIX bundle does not carry the field.
+
+## Data files
+
+One entry for each JSON file in the repository's root. "Written by" and "Checked by" name scripts in [`scripts/`](../scripts/), which [the scripts page](scripts.md) describes. "Schema" names the file in [`schema/`](../schema/) that gives the shape of the data file, where there is one.
+
+### `matrix.json`
+
+The matrix itself: every tactic, technique, family, attack path and data source.
+
+- Fields: `version`, `name`, `created`, `updated`, `stixNamespace`, `tactics`, `techniques`, `attackClasses`, `attackPaths`, `dataSources` and `wildPrevalenceSource`, all required by the schema. The table under [Matrix Overview](../README.md#matrix-overview) lists the fields of a technique.
+- Written by: no script writes the whole file. `scripts/sync_wild_prevalence.py` writes the wild prevalence values and their evidence entries, `scripts/pin_evidence_sources.py` the `lab-reproduction` evidence entries, and `scripts/derive_class_checks.py` the `hmaChecks` of each family.
+- Checked by: `scripts/validate_matrix.py`. Most of the other checks compare another file with this one.
+- Schema: `schema/threat-matrix-v1.2.schema.json`
+
+### `technique-ids.json`
+
+The sorted list of every technique id in `matrix.json`.
+
+- Fields: `version`, the matrix version; `matrixCommit`, the commit whose `matrix.json` the list indexes; and `ids`.
+- Written by: no script. [CONTRIBUTING.md](../CONTRIBUTING.md) says when an id is added.
+- Checked by: `scripts/validate_matrix.py`
+- Schema: none
+
+### `published-technique-ids.json`
+
+The technique ids each released version published.
+
+- Fields: `releases`, a list of blocks, each with a `version` and its `ids`.
+- Written by: no script
+- Checked by: `scripts/validate_matrix.py`
+- Schema: none
+
+### `canonical-classes.json`
+
+The ten canonical attack classes, each with the ids of the techniques that belong to it.
+
+- Fields: `description`; `matrixVersion` and `matrixCommit`, the version and the commit of the `matrix.json` it maps; and `classes`, an object with one key per class. Each class has two lists of technique ids: `primary`, which holds each technique in exactly one class, and `secondary`, the techniques of other classes that also meet its definition.
+- Written by: no script. Its `description` says it is authored and not derived.
+- Checked by: `scripts/check_canonical_classes.py`
+- Schema: none. The schema of `matrix.json` lists the ten class names, not the shape of this file.
+
+### `evidence-sources.json`
+
+The DVAA scenario pages and challenges that `lab-reproduction` evidence entries cite, each pinned at a commit.
+
+- Fields: `description` and `dvaa`. `dvaa` holds the `repository`, the commit read (`head`), the date it was read (`read`), and the pinned `pages`, `challenges` and `scenarios`; the schema makes the last two optional.
+- Written by: `scripts/pin_evidence_sources.py`
+- Checked by: `scripts/validate_matrix.py`. `scripts/pin_evidence_sources.py --check` compares it with a clone of DVAA.
+- Schema: `schema/evidence-sources.schema.json`
+
+### `evidence-gaps.json`
+
+The sorted ids of the techniques with no evidence entry.
+
+- Fields: `description` and `ids`
+- Written by: `scripts/generate_stix.py`
+- Checked by: `scripts/validate_matrix.py`
+- Schema: none
+
+### `no-wild-observation.json`
+
+The sorted ids of the techniques whose `wildSampleCount` is 0.
+
+- Fields: `description` and `ids`
+- Written by: `scripts/generate_stix.py`
+- Checked by: `scripts/validate_matrix.py`
+- Schema: none
+
+### `related-projects.json`
+
+Figures measured in DVAA, HackMyAgent and OASB that pages of this repository state, and the title of each OASB-1 control, each with the release it was read from.
+
+- Fields: `description`, `dvaa`, `hackmyagent` and `oasb`. Each project's object gives its release as `sourceVersion` and where the figures were read as `source`; `oasb.controlTitles` gives a control's title by its id.
+- Written by: no script
+- Checked by: no script checks it against the projects. `scripts/check_readme_claims.py` checks the figures stated in `README.md` and the pages it reads with it against this file, and that the DVAA agent counts by kind add up to the total. `scripts/check_technique_pages.py` checks the control titles on the technique pages against it.
+- Schema: none
