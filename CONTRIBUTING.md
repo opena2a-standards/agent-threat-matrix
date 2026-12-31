@@ -107,7 +107,7 @@ We do not accept purely theoretical techniques. If you have a plausible attack v
 [Links to evidence, academic papers, incident reports]
 ```
 
-4. **Update matrix.json** to include the new technique.
+4. **Update matrix.json** to include the new technique. Add its id to `technique-ids.json`, in sorted order, in the same pull request, not at the next release. An id once in that list is never removed or renumbered.
 
 5. **Submit a pull request** with:
    - The technique file
