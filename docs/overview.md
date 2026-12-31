@@ -23,5 +23,6 @@ This matrix does **not** cover:
 - Model-level attacks (adversarial examples, training data poisoning): see [MITRE ATLAS](https://atlas.mitre.org/), which also names some agent techniques; [the ATLAS mapping](../cross-references/mitre-atlas-mapping.md) relates its tactics to this matrix's
 - Prompt injection as a standalone topic: see [OWASP Top 10 for LLM](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 - Traditional enterprise network attacks: see [MITRE ATT&CK](https://attack.mitre.org/)
+- OAuth authorization flows, a user's approval of an MCP server or a tool call, and command and control channels: see [SAFE-MCP](https://github.com/secure-agentic-framework/saf-mcp), since renamed SAF-MCP, which also names techniques this matrix covers, such as prompt injection, tool poisoning, memory implants and exfiltration through tools; [the technique crosswalks](../crosswalks/README.md) say how the two are mapped, and [the SAF-MCP residue](../crosswalks/saf-mcp-residue.md) lists the techniques only one side names
 
 The Agent Threat Matrix is designed to work **alongside** these frameworks, not replace them.
