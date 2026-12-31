@@ -75,7 +75,7 @@ The framework citation is also available in machine-readable form in [`CITATION.
 
 - [Overview](docs/overview.md): the matrix's purpose, and what it covers and leaves to MITRE ATLAS, the OWASP Top 10 for LLM, MITRE ATT&CK and SAFE-MCP
 - [Families](docs/attack-classes.md): every family with its description and techniques, rendered from `matrix.json`
-- [Cross-framework mapping](docs/cross-framework-mapping.md): what HackMyAgent, DVAA, OASB and the MITRE and OWASP mapping documents provide, and how `python3 scripts/check_readme_claims.py` checks their figures
+- [Cross-framework mapping](docs/cross-framework-mapping.md): what HackMyAgent, DVAA, OASB, the MITRE and OWASP mapping documents and the SAFE-MCP crosswalk provide, and how `python3 scripts/check_readme_claims.py` checks their figures
 - [Attack paths](docs/attack-paths.md): complete kill chain traversals demonstrated in DVAA
 - [Evidence tiers](docs/evidence-tiers.md) and [EVIDENCE_AUDIT.md](EVIDENCE_AUDIT.md): the tier definitions, the evidence standard with each tier's technique count, and every technique's tier justification
 - [Schema](docs/schema.md): what `python3 scripts/validate_matrix.py` checks in `matrix.json`, `technique-ids.json` and the STIX bundle
