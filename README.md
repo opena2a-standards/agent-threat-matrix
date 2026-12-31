@@ -83,6 +83,8 @@ The framework citation is also available in machine-readable form in [`CITATION.
 - [Use cases](docs/use-cases.md): the situations the matrix answers, the commands for each, and the catalogs that already cover networks and AI systems
 - [Scripts](docs/scripts.md): what each script in `scripts/` does, the command to run it, the files it writes and whether it needs the network
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md): the repository structure, proposing techniques and families, and changes to the matrix and its checks
+- [ATTRIBUTION.md](ATTRIBUTION.md): which techniques arrived through a public submission, with the contributor's credit, and which the OpenA2A project authored
+- [SECURITY.md](SECURITY.md): what counts as a security report, where a private report goes, and what the reporter can expect afterwards
 - Related projects: [HackMyAgent](https://github.com/opena2a-org/hackmyagent) (automated detection), [DVAA](https://github.com/opena2a-org/damn-vulnerable-ai-agent) (lab validation), [OASB](https://oasb.ai) (defensive controls) and [AI Agent Kill Chain](https://github.com/opena2a-org/ai-agent-kill-chain) (the kill chain stages)
 
 ## License
