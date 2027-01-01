@@ -18,6 +18,22 @@ The top-level `dataSources` is the data source vocabulary: telemetry a defender 
 
 A technique's optional `runtimeControls` array names the controls that stop it while the agent runs, of any product. Each entry gives the `product`, the `control` (its id or name), the GitHub `repository` of the product, the 40-character `commit` sha the test was read at, the `testPath` of the test file at that commit and the `testName` of the test in it that asserts the refusal, with an optional `note` that says what the test asserts and the setting the control needs. The validator refuses an entry without a `testPath` or any other of the six, an empty array, and an entry that repeats another on the same technique; it checks the shape of the entry and does not open the test, so an entry is added only by someone who has opened the test at that commit and read that it asserts a refusal of the act. A test that only records or scores the act, or that covers code the product does not run, does not back an entry. An entry says the control refused the act its test makes, not every form of the technique, and a technique without the field has no control recorded, which does not say that none exists. The validator's summary line counts the techniques that name one, and [Data sources](data-sources.md#runtime-controls) lists them with a link to each test. The STIX bundle does not carry the field.
 
+## Technique fields
+
+Every field the schema declares for a technique is named here. The paragraphs above describe `family`, `attackClass`, `wildPrevalence`, `wildSampleCount`, `evidence`, `attackMapping`, `atlasMapping`, `safMcpMapping`, `dataSources`, `runtimeControls` and `parentId`. The others are:
+
+- `id`: the technique id, such as `T-2002`.
+- `name`: the technique's name.
+- `description`: what the attacker does.
+- `tactic`: the id of the technique's tactic, an entry in the top-level `tactics`.
+- `evidenceTier`: `observed`, `validated` or `adapted`, as defined in [Evidence tiers](evidence-tiers.md).
+- `hmaChecks`: the HackMyAgent checks that detect the technique.
+- `oasbControls`: the OASB controls that defend against the technique.
+- `dvaaValidation`: the DVAA challenge, scenario or agent that reproduces the technique in the lab, or `null`.
+- `status`: optional, one of `draft`, `active` and `deprecated`, where absent means `active`.
+- `replacedBy`: the id of the technique that replaces this one, which a deprecated technique carries and no other does.
+- `version`: optional, the semantic version of this technique's entry, where absent means 1.0.0.
+
 ## Data files
 
 One entry for each JSON file in the repository's root. "Written by" and "Checked by" name scripts in [`scripts/`](../scripts/), which [the scripts page](scripts.md) describes. "Schema" names the file in [`schema/`](../schema/) that gives the shape of the data file, where there is one.
