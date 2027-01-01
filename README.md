@@ -19,6 +19,12 @@ Open [`matrix.json`](matrix.json) first. It holds every tactic, technique, famil
 | `dvaaValidation` | The DVAA challenge, scenario or agent that reproduces it in the lab, or `null` |
 | `wildPrevalence`, `wildSampleCount` | The wild prevalence the registry serves for the technique, a percentage from 0 to 100, and its sample count, both 0 where it serves none; the top-level `wildPrevalenceSource` gives the endpoint and the date they were read. The registry computes it from its honeypot telemetry as callbacks per page visit in the technique's category: callbacks divided by page visits, as a percentage rounded to two decimals and capped at 100, and 0 where the category has no page visits. It measures engagement with a honeypot, not a production attack rate. wildSampleCount is the callbacks plus the page visits behind that wildPrevalence, a whole number the same endpoint serves with it. |
 | `runtimeControls` | Optional: the runtime controls that stop it, of any product, each with the test in that product's repository that asserts the refusal and the commit it was read at ([listed here](docs/data-sources.md#runtime-controls)). A technique without the field has none recorded |
+| `attackMapping`, `atlasMapping`, `safMcpMapping` | Optional: the MITRE ATT&CK, MITRE ATLAS and SAF-MCP techniques it maps to, each with its id, the SKOS relation between the two and a note ([described here](crosswalks/README.md)) |
+| `dataSources` | Optional: the data sources a defender collects to see it, each with the check, signature or sensor field that uses it for this technique ([listed here](docs/data-sources.md#vocabulary)). Absent or empty means unmapped |
+| `evidence` | Optional: the sources that stand behind it, each with its type, its reference and its date ([described here](docs/evidence-tiers.md#evidence-entries)) |
+| `parentId` | The id of the technique a sub-technique belongs to, the part of its own id before the dot. Only a sub-technique, whose id has a dot, carries it |
+| `status`, `replacedBy` | Optional: `draft`, `active` or `deprecated`, where absent means `active`, and the id of the technique that replaces it, which a deprecated technique carries and no other does |
+| `version` | Optional: the semantic version of this technique's entry. Absent means 1.0.0 |
 
 The tactics, in kill chain order:
 
