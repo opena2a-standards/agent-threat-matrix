@@ -34,6 +34,48 @@ Every field the schema declares for a technique is named here. The paragraphs ab
 - `replacedBy`: the id of the technique that replaces this one, which a deprecated technique carries and no other does.
 - `version`: optional, the semantic version of this technique's entry, where absent means 1.0.0.
 
+## Tactic fields
+
+Every field the schema declares for an entry of the top-level `tactics` is named here. The schema requires each of them and admits no other.
+
+- `id`: the tactic id, such as `initial-access`, which a technique gives as its `tactic`.
+- `name`: the tactic's name.
+- `order`: the tactic's place in the kill chain, a whole number, where 1 is the first stage.
+- `description`: what the attacker is after at this stage.
+
+## Family fields
+
+Every field the schema declares for an entry of the top-level `attackClasses`, which is a family, is named here. The schema requires each of them and admits no other.
+
+- `id`: the family id, such as `RAG-POISON`, which a technique gives as its `family`.
+- `name`: the family's name.
+- `description`: the attack vector the family groups techniques by.
+- `techniques`: the ids of the family's member techniques. A technique can be a member of several families, while its `family` names one.
+- `hmaChecks`: the HackMyAgent checks mapped to the family, which `scripts/derive_class_checks.py` writes. They can differ from the checks its member techniques list.
+- `category`: the group the family is listed under on [the families page](attack-classes.md), such as `governance` or `supply-chain`. The schema admits any string.
+
+## Attack path fields
+
+Every field the schema declares for an entry of the top-level `attackPaths` is named here. The schema requires each of them and admits no other. [Attack paths](attack-paths.md) writes the paths out.
+
+- `id`: the id of the path, such as `A`.
+- `name`: the path's name.
+- `description`: the agents the path runs through and what the attacker does at each step, in a line.
+- `techniques`: the ids of the techniques the path uses, one for each step, in the order of the steps.
+
+## Wild prevalence source fields
+
+Every field the schema declares for the top-level `wildPrevalenceSource` is named here. It is one object, not a list, and the schema admits no other field in it. Dates are written YYYY-MM-DD.
+
+- `url`: the registry endpoint the `wildPrevalence` and `wildSampleCount` of every technique were read from, an `https://` address.
+- `read`: the date the endpoint was read.
+- `period`: optional, the closed period the values cover, absent where the response named none.
+
+`period`, which has both fields where it is present:
+
+- `start`: the first day of the period, included in it.
+- `end`: the last day of the period, included in it, and earlier than the day the endpoint was read.
+
 ## Evidence source fields
 
 Every field `schema/evidence-sources.schema.json` declares for `evidence-sources.json` is named here, one list for each object. An object admits no field the schema does not declare, and the schema requires every field except `challenges` and `scenarios`. A commit or a blob id is 40 hexadecimal digits in lower case, and a date is written YYYY-MM-DD.
