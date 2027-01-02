@@ -34,6 +34,54 @@ Every field the schema declares for a technique is named here. The paragraphs ab
 - `replacedBy`: the id of the technique that replaces this one, which a deprecated technique carries and no other does.
 - `version`: optional, the semantic version of this technique's entry, where absent means 1.0.0.
 
+## Evidence source fields
+
+Every field `schema/evidence-sources.schema.json` declares for `evidence-sources.json` is named here, one list for each object. An object admits no field the schema does not declare, and the schema requires every field except `challenges` and `scenarios`. A commit or a blob id is 40 hexadecimal digits in lower case, and a date is written YYYY-MM-DD.
+
+The file itself:
+
+- `description`: a string, for which the schema sets no other rule.
+- `dvaa`: the DVAA pages that `lab-reproduction` entries cite, read from a git clone of the repository at one commit.
+
+`dvaa`:
+
+- `repository`: always `https://github.com/opena2a-org/damn-vulnerable-ai-agent`.
+- `head`: the commit the clone was read at.
+- `read`: the date the clone was read, no later than the day the validator runs.
+- `pages`: the scenario pages that name a technique, with no path twice.
+- `challenges`: DVAA's challenge definitions, pinned as a page is, and absent when no technique's `dvaaValidation` names a challenge the file defines at `head`.
+- `scenarios`: the page of each scenario a technique's `dvaaValidation` names, with at least one entry and no path twice, and absent when no technique's `dvaaValidation` names a scenario whose page `head` holds.
+
+An entry of `pages`, one scenario page and the techniques it names:
+
+- `path`: the path of the page, of the form `scenarios/<name>/README.md`.
+- `commit`: the last commit at or before `head` that changed the page.
+- `committed`: the date of that commit as its committer recorded it, which is the date of the entries the page backs and is no later than `read`.
+- `blob`: the git blob id of the page at that commit.
+- `names`: the names of techniques on the page, with at least one entry.
+
+An entry of `names`, one name of a technique on the page, in bold as `**T-NNNN (Label):**`, as the page writes it:
+
+- `line`: the line the name is on, a whole number from 1.
+- `technique`: the technique id, of the form `T-NNNN` or `T-NNNN.NNN`.
+- `label`: the label, which holds no parenthesis and no line break and neither starts nor ends with white space.
+
+`challenges`:
+
+- `path`: always `src/challenges/index.js`.
+- `commit`: the last commit at or before `head` that changed the file.
+- `committed`: the date of that commit as its committer recorded it, which is the date of the entries the challenges back and is no later than `read`.
+- `blob`: the git blob id of the file at that commit.
+- `named`: each challenge a technique's `dvaaValidation` names, with at least one entry and no id twice.
+
+An entry of `named`, one challenge of the file's `CHALLENGES` object, as the file defines it:
+
+- `line`: the line of the challenge's key, a whole number from 1.
+- `id`: the challenge's id, which holds no white space, single quote or backslash.
+- `name`: the challenge's name, which holds no single quote, backslash or line break.
+
+An entry of `scenarios` has the `path`, `commit`, `committed` and `blob` of an entry of `pages`, under the same rules, and no `names`.
+
 ## Data files
 
 One entry for each JSON file in the repository's root. "Written by" and "Checked by" name scripts in [`scripts/`](../scripts/), which [the scripts page](scripts.md) describes. "Schema" names the file in [`schema/`](../schema/) that gives the shape of the data file, where there is one.
@@ -78,7 +126,7 @@ The ten canonical attack classes, each with the ids of the techniques that belon
 
 The DVAA scenario pages and challenges that `lab-reproduction` evidence entries cite, each pinned at a commit.
 
-- Fields: `description` and `dvaa`. `dvaa` holds the `repository`, the commit read (`head`), the date it was read (`read`), and the pinned `pages`, `challenges` and `scenarios`; the schema makes the last two optional.
+- Fields: `description` and `dvaa`. `dvaa` holds the `repository`, the commit read (`head`), the date it was read (`read`), and the pinned `pages`, `challenges` and `scenarios`; the schema makes the last two optional. [Evidence source fields](#evidence-source-fields) names the fields of each object in it.
 - Written by: `scripts/pin_evidence_sources.py`
 - Checked by: `scripts/validate_matrix.py`. `scripts/pin_evidence_sources.py --check` compares it with a clone of DVAA.
 - Schema: `schema/evidence-sources.schema.json`
