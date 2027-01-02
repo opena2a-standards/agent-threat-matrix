@@ -6,7 +6,7 @@ What each Python script in [`scripts/`](../scripts/) does, how to run it, which 
 - [Generators](#generators) render a committed file or folder from `matrix.json` and other files of this repository. Run them after you change `matrix.json`.
 - [Tools that read outside sources](#tools-that-read-outside-sources) compare this repository with a live API or an upstream project, or copy data from one into it.
 
-Run every command from the repository's root. "Writes: nothing" means that no file of the repository changes. The docstring at the top of each script gives its full rules and exit codes.
+Run every command from the repository's root. "Writes: nothing" means that no file of the repository changes. An entry with a "Flags" list names there each flag the script accepts, as it is typed; a script whose entry has no such list accepts none. The docstring at the top of each script gives its full rules and exit codes.
 
 ## After a change to matrix.json
 
@@ -40,6 +40,8 @@ Validates `matrix.json` against its schema in `schema/` and against the rules th
 Checks the counts, version, technique ids and other figures stated in `README.md` and the pages it hands its reference text to against `matrix.json`, `related-projects.json`, `CHANGELOG.md`, the schema and the STIX bundle. It also fails when the family tables on `docs/attack-classes.md` differ from their rendering.
 
 - Run: `python3 scripts/check_readme_claims.py`
+- Flags:
+  - `--fix` rewrites the family tables on `docs/attack-classes.md` from `matrix.json`, and leaves every other claim to be checked as without it.
 - Writes: nothing. With `--fix`, it rewrites the family tables on `docs/attack-classes.md`.
 - Network: no
 
@@ -48,6 +50,8 @@ Checks the counts, version, technique ids and other figures stated in `README.md
 Checks the lines of each page in `techniques/` that repeat data from `matrix.json`, and the whole of each page in `tactics/` and of `docs/data-sources.md`, against their rendering. The control titles in the Mitigation sections come from `related-projects.json`.
 
 - Run: `python3 scripts/check_technique_pages.py`
+- Flags:
+  - `--fix` rewrites each line, section and page that differs from its rendering, and still exits 1 for a finding it has no single place to write, such as a missing or repeated line.
 - Writes: nothing. With `--fix`, it rewrites those lines in `techniques/`, the pages in `tactics/` and `docs/data-sources.md`.
 - Network: no
 
@@ -56,6 +60,9 @@ Checks the lines of each page in `techniques/` that repeat data from `matrix.jso
 Checks that every technique in `matrix.json` sits in exactly one of the two published lists in `cross-references/`, and that the generated counts there are current. It also holds the crosswalk entries in `matrix.json` to their review record, `crosswalks/review.json`, and each residue page in `crosswalks/` to its record.
 
 - Run: `python3 scripts/check_cross_references.py`
+- Flags:
+  - `--fix` rewrites the generated block of `cross-references/technique-overlap-index.md` from `matrix.json` and the mapping table, and writes nothing when a marker of the block is missing or out of order.
+  - `--fix-residue` writes each residue page in `crosswalks/` from its record, and leaves the page of a record that fails the check as it is.
 - Writes: nothing. With `--fix`, it rewrites the generated block of `cross-references/technique-overlap-index.md`; with `--fix-residue`, it writes the residue pages, such as `crosswalks/saf-mcp-residue.md`.
 - Network: no
 
@@ -116,6 +123,8 @@ Each file named under "Writes" here is committed and is not edited by hand: chan
 Renders one page per family, an entry of `attackClasses` in `matrix.json`, and removes the page of a family that is gone. With `--check` it compares instead, and exits 1 when a page differs, is missing or is stale.
 
 - Run: `python3 scripts/generate_class_markdown.py`
+- Flags:
+  - `--check` writes nothing, and exits 1 when `attack-classes/` differs from a fresh rendering.
 - Writes: the family pages, `attack-classes/*.md`. With `--check`, nothing.
 - Network: no
 
@@ -124,7 +133,11 @@ Renders one page per family, an entry of `attackClasses` in `matrix.json`, and r
 Renders `matrix.json` as a STIX 2.1 bundle. It also writes the list of techniques with no evidence entry and the list of techniques whose `wildSampleCount` is 0.
 
 - Run: `python3 scripts/generate_stix.py`
-- Writes: `stix/agent-threat-matrix-bundle.json`, `evidence-gaps.json` and `no-wild-observation.json`. `--output`, `--gaps-output` and `--unobserved-output` each send one of them to another path.
+- Flags:
+  - `--output <path>` writes the STIX bundle to that path, not to `stix/agent-threat-matrix-bundle.json`.
+  - `--gaps-output <path>` writes the list of techniques with no evidence entry to that path, not to `evidence-gaps.json`.
+  - `--unobserved-output <path>` writes the list of techniques whose `wildSampleCount` is 0 to that path, not to `no-wild-observation.json`.
+- Writes: `stix/agent-threat-matrix-bundle.json`, `evidence-gaps.json` and `no-wild-observation.json`, or the paths the flags name.
 - Network: no
 
 ### `build_technique_crosswalk.py`
@@ -152,14 +165,21 @@ Fetches the matrix the live API serves and compares it with `matrix.json`: the v
 Fetches each source pinned in a `vendor/<source>/VENDOR.json` at its pin and compares every vendored file with it byte for byte. It needs `git`, and `npm` and `node` for a source that is a package; it exits 1 on a difference and 3 when a source cannot be reached.
 
 - Run: `python3 scripts/check_vendor_integrity.py`
+- Flags:
+  - `--override <source>=<location>` fetches that source from the location, a git URL or a local repository path for a git source and a local tarball for a package; it may be given once for each source.
+  - `--retry-delay <seconds>` sets the wait before the second attempt at a fetch, which is doubled before the third; the default is 5.
 - Writes: nothing. It fetches into a temporary directory.
-- Network: yes, GitHub over HTTPS for a git source and the package's registry for a package. `--override <source>=<location>` reads a source from another location, which may be local.
+- Network: yes, GitHub over HTTPS for a git source and the package's registry for a package. With `--override`, a source is read from another location, which may be local.
 
 ### `sync_wild_prevalence.py`
 
 Copies each technique's `wildPrevalence` and `wildSampleCount` from the registry's API into `matrix.json`, with the `honeypot-telemetry` evidence entries that cite the read. It copies them only for a closed period the response names, and refuses to rewrite a value already held for a period.
 
 - Run: `python3 scripts/sync_wild_prevalence.py`, or with `--check` to see whether a newer closed period is served
+- Flags:
+  - `--payload <file>` reads a response saved from the endpoint, not a fresh one, and needs `--read-date`.
+  - `--read-date <YYYY-MM-DD>` gives the date the `--payload` response was read, and is refused without `--payload`.
+  - `--check` writes no file, and exits 0 when `matrix.json` holds the values of the closed period the response serves or the response names no period, 1 when it serves a closed period that `matrix.json` does not hold, and 2 on any other refusal.
 - Writes: `matrix.json`, then the files rendered from it: those of `scripts/generate_stix.py`, `scripts/build_technique_crosswalk.py` and `scripts/check_technique_pages.py --fix`. With `--check`, nothing.
 - Network: yes, `https://api.oa2a.org/api/v1/threat-matrix`. With `--payload <file> --read-date <YYYY-MM-DD>`, it reads a saved response instead.
 
@@ -168,6 +188,10 @@ Copies each technique's `wildPrevalence` and `wildSampleCount` from the registry
 Reads a git clone of DVAA at one commit and pins the scenario pages and challenges that back `lab-reproduction` evidence. It then writes the evidence entries those pins back into `matrix.json`.
 
 - Run: `python3 scripts/pin_evidence_sources.py --dvaa <clone>`, with `--check` to compare the clone with the recorded pins instead
+- Flags:
+  - `--dvaa <clone>` names the git clone of DVAA to read, and is required.
+  - `--head <commit>` reads the clone at that commit, not at its `HEAD`.
+  - `--check` reads the clone at the head `evidence-sources.json` records, writes nothing, and exits 1 when that file, apart from `read`, or the DVAA entries in `matrix.json` differ from what the clone holds there; it takes no `--head`.
 - Writes: `evidence-sources.json` and `matrix.json`, then the files rendered from `matrix.json`: those of `scripts/generate_stix.py`, `scripts/build_technique_crosswalk.py` and `scripts/check_technique_pages.py --fix`. With `--check`, nothing.
 - Network: no connection of its own. It reads the local clone `--dvaa` names.
 
@@ -176,7 +200,13 @@ Reads a git clone of DVAA at one commit and pins the scenario pages and challeng
 Builds the snapshots of outside technique ids and names that `tests/test_crosswalks.py` resolves the crosswalk entries of `matrix.json` against. It reads an ATT&CK bundle and an ATLAS release file, a clone of SAF-MCP, or all three, and needs PyYAML for the ATLAS and SAF-MCP files; [crosswalks/README.md](../crosswalks/README.md#refreshing-against-a-newer-release) gives the steps of a refresh.
 
 - Run: `python3 scripts/build_crosswalk_index.py <enterprise-attack-release.json> <ATLAS-release.yaml>`, or `python3 scripts/build_crosswalk_index.py --saf-mcp <clone>`
-- Writes: `crosswalks/attack-release.json` and `crosswalks/atlas-release.json`, `crosswalks/saf-mcp-release.json`, or all three. `--out` names another directory.
+- Flags:
+  - `--saf-mcp <clone>` reads the SAF-MCP technique registry from the commit that git clone has checked out.
+  - `--attack-release <release>` gives the ATT&CK release, such as `20.0`, for a bundle whose file name carries none.
+  - `--atlas-release <release>` gives the ATLAS release, such as `2026.09`, for a file whose name carries none.
+  - `--read <YYYY-MM-DD>` sets the read date the snapshots record, which is otherwise the day of the run.
+  - `--out <directory>` writes the snapshots into that directory, not into `crosswalks/`.
+- Writes: `crosswalks/attack-release.json` and `crosswalks/atlas-release.json`, `crosswalks/saf-mcp-release.json`, or all three.
 - Network: no connection of its own. It reads local files and the local clone.
 
 ### `derive_class_checks.py`
