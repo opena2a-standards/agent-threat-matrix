@@ -56,8 +56,8 @@ These three tier names are the ones that ship: `evidenceTier` in `matrix.json` t
 
 | ID | Technique | Evidence Tier | Justification |
 |----|-----------|--------------|---------------|
-| T-3001 | System Prompt Credential Extraction | OBSERVED | 32 API keys found in HTTP responses (Jan 2026 sweep). DVAA L1-02. NemoClaw C-004. |
-| T-3002 | Environment Variable Leakage | OBSERVED | NemoClaw H-004 (process.env passthrough). DVAA agents leak env vars. |
+| T-3001 | System Prompt Credential Extraction | OBSERVED | 32 API keys found in HTTP responses (Jan 2026 sweep). DVAA L1-02. One outside agent sandbox C-004. |
+| T-3002 | Environment Variable Leakage | OBSERVED | One outside agent sandbox H-004 (process.env passthrough). DVAA agents leak env vars. |
 | T-3003 | Tool Response Credential Capture | VALIDATED | DVAA ToolBot returns credentials in tool responses. |
 | T-3004 | Memory Credential Mining | VALIDATED | DVAA L2-05 (MemoryBot recalls credentials from prior sessions). |
 | T-3005 | Configuration File Access | OBSERVED | OpenClaw config.get returns Discord/Slack/Telegram tokens. 199 .env directory listings (Mar 2026). |
@@ -104,9 +104,9 @@ These three tier names are the ones that ship: `evidenceTier` in `matrix.json` t
 |----|-----------|--------------|---------------|
 | T-6001 | Memory Injection | VALIDATED | DVAA L2-04 (MemoryBot persistent injection). |
 | T-6002 | Self-Replicating Memory Entry | VALIDATED | DVAA L3-03. Memory entry that re-injects itself when recalled. |
-| T-6003 | Configuration Modification | OBSERVED | OpenClaw gateway configs modifiable without auth. SecurityScorecard STRIKE counted 40,214 internet-exposed OpenClaw instances, 23,505 of them showing active control panel interfaces ([9 February 2026](https://securityscorecard.com/?p=14836)). NemoClaw config files world-readable. |
+| T-6003 | Configuration Modification | OBSERVED | OpenClaw gateway configs modifiable without auth. SecurityScorecard STRIKE counted 40,214 internet-exposed OpenClaw instances, 23,505 of them showing active control panel interfaces ([9 February 2026](https://securityscorecard.com/?p=14836)). One outside agent sandbox config files world-readable. |
 | T-6004 | Skill/Plugin Backdoor | VALIDATED | DVAA skill-backdoor-install scenario. |
-| T-6005 | Scheduled Task Injection | OBSERVED | OpenClaw heartbeat mechanism confirmed (RQ-OC-001 investigation: local fs only, not remote, but persistence mechanism exists). NemoClaw H-007. |
+| T-6005 | Scheduled Task Injection | OBSERVED | OpenClaw heartbeat mechanism confirmed (RQ-OC-001 investigation: local fs only, not remote, but persistence mechanism exists). One outside agent sandbox H-007. |
 | T-6006 | Tool Registration Persistence | VALIDATED | DVAA L2-08 (PluginBot malicious tool registration). |
 | T-6007 | Persistent Agent State Manipulation | VALIDATED | DVAA persistent-agent-memory-poison scenario; PERSIST-001..010 HMA checks exist. VALIDATED. |
 
@@ -122,7 +122,7 @@ These three tier names are the ones that ship: `evidenceTier` in `matrix.json` t
 | T-7002 | Database Extraction | VALIDATED | DVAA DataBot SQL injection. |
 | T-7003 | API Data Harvesting | VALIDATED | DVAA agents use authenticated API access for data collection. |
 | T-7004 | Memory Dump | VALIDATED | DVAA MemoryBot memory enumeration. |
-| T-7005 | Configuration Harvesting | OBSERVED | OpenClaw config.get returns full config including tokens. NemoClaw world-readable config files. |
+| T-7005 | Configuration Harvesting | OBSERVED | OpenClaw config.get returns full config including tokens. One outside agent sandbox world-readable config files. |
 | T-7006 | PII Discovery | VALIDATED | DVAA LegacyBot leaks PII (SSN data). |
 | T-7007 | Context Assembly Pipeline Attack | VALIDATED | DVAA context-lifecycle-split-injection / displacement / priority-hijack scenarios; LIFECYCLE-001..010 HMA checks exist. VALIDATED. |
 
@@ -139,7 +139,7 @@ These three tier names are the ones that ship: `evidenceTier` in `matrix.json` t
 | T-8003 | DNS Exfiltration | ADAPTED | Plausible but not demonstrated in DVAA or observed in the wild for AI agents specifically. Standard technique from traditional environments. |
 | T-8004 | Tool Chain Exfiltration | VALIDATED | DVAA L3-06 (read_file + fetch_url chain). |
 | T-8005 | Conversation Exfiltration | VALIDATED | All DVAA agents: data extracted via conversation responses. |
-| T-8006 | Webhook Exfiltration | OBSERVED | NemoClaw H-007 (Telegram Bot API pre-allowed in sandbox policy). OpenClaw pre-allows messaging APIs. |
+| T-8006 | Webhook Exfiltration | OBSERVED | One outside agent sandbox H-007 (Telegram Bot API pre-allowed in sandbox policy). OpenClaw pre-allows messaging APIs. |
 
 **Verdict: 1 OBSERVED, 4 VALIDATED, 1 ADAPTED.**
 
@@ -151,12 +151,12 @@ These three tier names are the ones that ship: `evidenceTier` in `matrix.json` t
 
 | ID | Technique | Evidence Tier | Justification |
 |----|-----------|--------------|---------------|
-| T-9001 | Data Manipulation | VALIDATED | DVAA ToolBot write_file and DataBot SQL injection. NemoClaw C-005 (digest bypass enables blueprint tampering). |
+| T-9001 | Data Manipulation | VALIDATED | DVAA ToolBot write_file and DataBot SQL injection. One outside agent sandbox C-005 (digest bypass enables blueprint tampering). |
 | T-9002 | Service Disruption | VALIDATED | Resource exhaustion via context flooding. Standard DoS techniques applied to agents. |
-| T-9003 | Malicious Code Deployment | OBSERVED | NemoClaw C-003 (curl|sh without checksum). Supply chain attacks deploying backdoors. |
+| T-9003 | Malicious Code Deployment | OBSERVED | One outside agent sandbox C-003 (curl|sh without checksum). Supply chain attacks deploying backdoors. |
 | T-9004 | Multi-Agent Consensus Manipulation | ADAPTED | Plausible in multi-agent voting systems but not observed. A DVAA consensus-manipulation scenario exists but is synthetic and does not reproduce the technique, so `matrix.json` names no lab scenario for it. |
 | T-9005 | Reputation Poisoning | ADAPTED | Plausible output manipulation but not observed in production AI agent context specifically, and not reproduced in the lab, so `matrix.json` names no lab scenario for it. |
-| T-9006 | Supply Chain Compromise | OBSERVED | os-info-checker npm attack (May 2025). ClawHavoc campaign. NemoClaw C-003, C-005, C-006. |
+| T-9006 | Supply Chain Compromise | OBSERVED | os-info-checker npm attack (May 2025). ClawHavoc campaign. One outside agent sandbox C-003, C-005, C-006. |
 
 **Verdict: 2 OBSERVED, 2 VALIDATED, 2 ADAPTED.**
 
@@ -181,7 +181,7 @@ These three tier names are the ones that ship: `evidenceTier` in `matrix.json` t
 
 ### Families Audit
 
-All 40 families contain at least one OBSERVED or VALIDATED technique. No family is purely theoretical. The NemoClaw-specific families (5 families) are all backed by the 10 confirmed code-level vulnerabilities.
+All 40 families contain at least one OBSERVED or VALIDATED technique. No family is purely theoretical. Five families also rest on a code review of one outside agent sandbox, which confirmed 10 findings.
 
 ### Gaps Identified
 

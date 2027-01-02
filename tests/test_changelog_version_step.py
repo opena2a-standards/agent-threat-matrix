@@ -5,8 +5,10 @@ CHANGELOG.md that names the technique ids it touches and the version step of "Th
 rule". The entry that populated `attackMapping` and `atlasMapping` in `matrix.json` and the
 entry that changed the data source schema named no version step. An entry that opens with
 `matrix.json` or a path under `schema/` in backticks is read as a normative change; the data
-source entry opens with its subject in words and is named by its opening phrase. A version
-step is written "Version step: MAJOR, <reason>" or "Version step: MINOR, <reason>".
+source entry opens with its subject in words and is named by its opening phrase, and so is
+the entry that changed the wording of the code review rows of `EVIDENCE_AUDIT.md`, a
+normative page. A version step is written "Version step: MAJOR, <reason>" or
+"Version step: MINOR, <reason>".
 """
 
 import re
@@ -15,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = ROOT / "CHANGELOG.md"
 SUBJECT_RE = re.compile(r"^- `(?:matrix\.json|schema/[^`]*)`")
-NAMED_ENTRIES = ("- The data source vocabulary admits only telemetry",)
+NAMED_ENTRIES = ("- The data source vocabulary admits only telemetry",
+                 "- `EVIDENCE_AUDIT.md` says what a code review saw")
 STEP_RE = re.compile(r"Version step: (?:MAJOR|MINOR), \S")
 STEP_WORDS_RE = re.compile(r"version step", re.IGNORECASE)
 

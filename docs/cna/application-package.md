@@ -153,8 +153,8 @@ package.
 **Lead with originated coordinated disclosures.** NemoClaw: 10 vulnerabilities disclosed to
 NVIDIA PSIRT. This repository corroborates the count: `CHANGELOG.md` lists "NVIDIA NemoClaw
 security assessment (10 confirmed vulnerabilities)" among the v1.0 sources, and
-`EVIDENCE_AUDIT.md` records that the five NemoClaw-specific families "are all backed by the
-10 confirmed code-level vulnerabilities."
+`EVIDENCE_AUDIT.md` records that five families "also rest on a code review of one outside
+agent sandbox, which confirmed 10 findings."
 
 **Do NOT claim CVE-2026-25253.** Cite `CVE-2026-25253` only as a CVE our tooling detects,
 **NOT** as ours. It is not an originated or owned CVE and must never be presented as one. No
