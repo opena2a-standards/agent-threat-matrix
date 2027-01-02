@@ -82,6 +82,23 @@ An entry of `named`, one challenge of the file's `CHALLENGES` object, as the fil
 
 An entry of `scenarios` has the `path`, `commit`, `committed` and `blob` of an entry of `pages`, under the same rules, and no `names`.
 
+## Consumer readiness
+
+`schema/consumer-readiness.json` is not a JSON Schema. It is the gate on sub-technique ids: it says whether `matrix.json` may hold a dotted technique id, `T-NNNN.NNN`, and lists the consumers of technique ids that have to accept one first. `scripts/validate_matrix.py` reads it on every run and exits 1 when the file is missing or does not parse. While `subTechniques` is false or absent, the validator refuses every dotted id in `matrix.json` under its rule S7 and quotes `note` in the message; once it is true, a dotted id passes that rule. The validator reads those two keys only: it does not read `consumers`, so no script compares `subTechniques` with what the entries say, and the list is kept by hand. `tests/test_validate_matrix.py` runs the validator with the file in each state.
+
+The file itself:
+
+- `subTechniques`: true or false, whether `matrix.json` may hold a dotted technique id.
+- `note`: a sentence on why dotted ids are refused, which the validator prints with each refusal.
+- `consumers`: the consumers of technique ids that the gate waits for, one entry each.
+
+An entry of `consumers`:
+
+- `name`: what the consumer is.
+- `location`: the repository and the file the consumer's check of a technique id is in, with the name it has there.
+- `accepts`: the ids the consumer accepts, as a regular expression, with any pinned set of ids it also holds them to.
+- `acceptsSubTechniques`: true or false, whether the consumer accepts a dotted id.
+
 ## Data files
 
 One entry for each JSON file in the repository's root. "Written by" and "Checked by" name scripts in [`scripts/`](../scripts/), which [the scripts page](scripts.md) describes. "Schema" names the file in [`schema/`](../schema/) that gives the shape of the data file, where there is one.
